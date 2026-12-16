@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Ollama Studio Panel</title>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #161920; --panel-2: #1d212b; --border: #2a303d;
+    --text: #e6e9ef; --muted: #9aa3b2; --accent: #4f8cff; --ok: #2ecc71; --warn: #f1c40f; --bad: #e74c3c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); gap: 12px; flex-wrap: wrap; }
+  .brand { font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 10px; }
+  .pill { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
+  .pill.ok { color: var(--ok); border-color: rgba(46,204,113,.35); }
+  .container { max-width: 1320px; margin: 18px auto; padding: 0 16px; display: grid; gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1.1fr 1.4fr; gap: 16px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(180px, 1fr)); gap: 12px; }
+  @media (max-width: 1024px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 960px) { .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+  .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; flex-wrap: wrap; }
+  h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .metric-title { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .metric-val { font-size: 18px; font-weight: 700; margin-bottom: 6px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: middle; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  tr:last-child td { border-bottom: none; }
+  button, input, select, textarea { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 7px; padding: 7px 11px; font-size: 13px; font-family: inherit; }
+  button { cursor: pointer; font-weight: 500; }
+  button:hover { border-color: #465066; background: #242936; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.danger { color: #ff8b7e; border-color: rgba(231,76,60,.35); }
+  button.sm { padding: 5px 8px; font-size: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; min-width: 180px; }
+  pre { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 10px; margin: 8px 0 0; overflow: auto; font-size: 12px; line-height: 1.45; white-space: pre-wrap; word-break: break-word; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .bar-wrap { width: 100%; height: 7px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+  .bar { height: 100%; background: var(--ok); transition: width .25s; }
+  textarea { width: 100%; min-height: 76px; resize: vertical; }
+  .chat-box { height: 270px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { padding: 9px 12px; border-radius: 8px; max-width: 88%; white-space: pre-wrap; word-break: break-word; line-height: 1.45; font-size: 13px; }
+  .msg.user { align-self: flex-end; background: rgba(79,140,255,.18); border: 1px solid rgba(79,140,255,.35); }
+  .msg.assistant { align-self: flex-start; background: var(--panel-2); border: 1px solid var(--border); }
+  .msg-role { font-size: 11px; color: var(--muted); margin-bottom: 3px; font-weight: 600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <span>Ollama Studio Panel</span>
+    <span id="connBadge" class="pill">Connecting...</span>
+    <span id="endpointPill" class="pill mono"></span>
+  </div>
+  <div class="row">
+    <label class="muted">Keep Alive:</label>
+    <select id="keepAlive">
+      <option value="10m">10m</option>
+      <option value="30m" selected>30m</option>
+      <option value="2h">2h</option>
+      <option value="-1">Forever (-1)</option>
+    </select>
+    <label class="muted">Context:</label>
+    <select id="numCtx">
+      <option value="" selected>Default</option>
+      <option value="4096">4096</option>
+      <option value="8192">8192</option>
+      <option value="16384">16384</option>
+      <option value="32768">32768</option>
+    </select>
+    <button class="sm" onclick="refreshAll()">Refresh</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Real-time Server Resources -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>Server Resources (Real-Time)</h2>
+        <div class="muted">Live GPU VRAM, CPU, RAM &amp; Disk telemetry (polls every 2s)</div>
+      </div>
+      <span id="gpuNameBadge" class="pill mono">GPU: --</span>
+    </div>
+    <div class="grid-4">
+      <div class="card" style="padding:12px; background:var(--panel-2);">
+        <div class="metric-title">GPU VRAM</div>
+        <div id="vramText" class="metric-val">-- / --</div>
+        <div class="bar-wrap"><div id="vramBar" class="bar" style="width:0%"></div></div>
+        <div id="gpuSub" class="muted" style="margin-top:5px;">Util: --% | Temp: --°C</div>
+      </div>
+      <div class="card" style="padding:12px; background:var(--panel-2);">
+        <div class="metric-title">CPU Load / Usage</div>
+        <div id="cpuText" class="metric-val">--%</div>
+        <div class="bar-wrap"><div id="cpuBar" class="bar" style="width:0%"></div></div>
+        <div id="cpuSub" class="muted" style="margin-top:5px;">Load avg: --</div>
+      </div>
+      <div class="card" style="padding:12px; background:var(--panel-2);">
+        <div class="metric-title">System RAM</div>
+        <div id="ramText" class="metric-val">-- / --</div>
+        <div class="bar-wrap"><div id="ramBar" class="bar" style="width:0%"></div></div>
+        <div id="ramSub" class="muted" style="margin-top:5px;">Available: --</div>
+      </div>
+      <div class="card" style="padding:12px; background:var(--panel-2);">
+        <div class="metric-title">Root Disk (/)</div>
+        <div id="diskText" class="metric-val">-- / --</div>
+        <div class="bar-wrap"><div id="diskBar" class="bar" style="width:0%"></div></div>
+        <div id="diskSub" class="muted" style="margin-top:5px;">Free: --</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loaded Models -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>Loaded Models (In Memory / VRAM)</h2>
+        <div class="muted">Active models via <span class="mono">/api/ps</span></div>
+      </div>
+      <span id="loadedCount" class="pill">0 loaded</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr><th>Model</th><th>VRAM / Size</th><th>GPU Offload</th><th>Expires</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="loadedBody">
+          <tr><td colspan="5" class="muted">No models currently loaded</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Local Models & API/Raw Test -->
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>Local Models</h2>
+          <div class="muted">Installed models via <span class="mono">/api/tags</span></div>
+        </div>
+        <span id="localCount" class="pill">0 models</span>
+      </div>
+      <div class="row" style="margin-bottom:12px;">
+        <input id="pullInput" class="grow" placeholder="Pull model e.g. qwen3:14b or llama3.2:latest" />
+        <button class="primary" onclick="pullModel()">Pull</button>
+      </div>
+      <pre id="pullLog" style="display:none; max-height:110px; margin-bottom:12px;"></pre>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead><tr><th>Name</th><th>Size</th><th>Actions</th></tr></thead>
+          <tbody id="localBody"><tr><td colspan="3" class="muted">Loading...</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2>API Endpoint &amp; Raw Test</h2>
+          <div class="muted">OpenAI-compatible &amp; native Ollama API</div>
+        </div>
+        <button class="sm" onclick="copyCurl()">Copy curl</button>
+      </div>
+      <pre id="apiInfo" class="mono"></pre>
+      <div class="row" style="margin-top:12px; margin-bottom:8px;">
+        <select id="activeModel" class="grow"></select>
+        <input id="tempInput" type="number" step="0.1" min="0" max="2" value="0.7" style="width:76px;" title="Temperature" />
+        <button class="primary" onclick="runRawTest()">Run Raw</button>
+      </div>
+      <textarea id="rawPromptInput" placeholder="Enter raw prompt to benchmark tokens/sec..."></textarea>
+      <div id="rawStats" class="muted" style="margin-top:8px;"></div>
+      <pre id="rawOutput">Ready.</pre>
+    </div>
+  </div>
+
+  <!-- Model Test Chatbot -->
+  <div class="card">
+    <div class="card-head">
+      <div>
+        <h2>Model Test Chatbot</h2>
+        <div class="muted">Multi-turn test bench using the selected model above</div>
+      </div>
+      <div class="row">
+        <input id="sysPromptInput" placeholder="Optional system prompt..." style="width:240px;" />
+        <button class="sm" onclick="clearChat()">Clear Chat</button>
+      </div>
+    </div>
+    <div id="chatBox" class="chat-box">
+      <div class="muted">Select a model and send a message to test multi-turn behavior.</div>
+    </div>
+    <div id="chatStats" class="muted" style="margin-top:6px;"></div>
+    <div class="row" style="margin-top:8px;">
+      <input id="chatInput" class="grow" placeholder="Type a test message and press Enter or Send..." onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}" />
+      <button class="primary" onclick="sendChat()">Send</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const hostBase = window.location.protocol + "//" + window.location.hostname + ":11434";
+let currentModels = [];
+let chatHistory = [];
+
+function fmtBytes(bytes) {
+  if (!bytes && bytes !== 0) return "-";
+  const gb = bytes / (1024 ** 3);
+  return gb >= 1 ? gb.toFixed(2) + " GB" : Math.round(bytes / (1024 ** 2)) + " MB";
+}
+
+function getLoadOpts() {
+  const ka = document.getElementById("keepAlive").value;
+  const keep_alive = ka === "-1" ? -1 : ka;
+  const ctxRaw = document.getElementById("numCtx").value;
+  const num_ctx = ctxRaw ? parseInt(ctxRaw, 10) : null;
+  return { keep_alive: keep_alive, num_ctx: num_ctx };
+}
+
+function renderApiInfo(selectedModel) {
+  const m = selectedModel || "llama3.2:latest";
+  document.getElementById("apiInfo").textContent = [
+    "OpenAI Base URL : " + hostBase + "/v1",
+    "Chat Endpoint  : POST " + hostBase + "/v1/chat/completions",
+    "Native Generate: POST " + hostBase + "/api/generate",
+    "Model          : " + m
+  ].join("\n");
+  document.getElementById("endpointPill").textContent = "Ollama: " + hostBase;
+}
+
+function copyCurl() {
+  const m = document.getElementById("activeModel").value || "llama3.2:latest";
+  const body = JSON.stringify({ model: m, messages: [{ role: "user", content: "Hello" }] });
+  const cmd = "curl -s " + hostBase + "/v1/chat/completions -H 'Content-Type: application/json' -d '" + body + "'";
+  if (navigator.clipboard) navigator.clipboard.writeText(cmd);
+}
+
+async function refreshSystem() {
+  try {
+    const res = await fetch("/api/system");
+    if (!res.ok) return;
+    const s = await res.json();
+
+    if (s.gpu) {
+      document.getElementById("gpuNameBadge").textContent = "GPU: " + (s.gpu.name || "NVIDIA");
+      const vUsed = s.gpu.vram_used_mb || 0;
+      const vTot = s.gpu.vram_total_mb || 1;
+      const vPct = Math.min(100, Math.round((vUsed / vTot) * 100));
+      document.getElementById("vramText").textContent = (vUsed / 1024).toFixed(1) + " / " + (vTot / 1024).toFixed(1) + " GB";
+      document.getElementById("vramBar").style.width = vPct + "%";
+      document.getElementById("gpuSub").textContent = "Util: " + (s.gpu.util_pct ?? "--") + "% | Temp: " + (s.gpu.temp_c ?? "--") + "°C";
+    } else {
+      document.getElementById("gpuNameBadge").textContent = "GPU: N/A";
+      document.getElementById("vramText").textContent = "N/A";
+    }
+
+    const cpuPct = Math.min(100, Math.round(s.cpu_pct || 0));
+    document.getElementById("cpuText").textContent = cpuPct + "%";
+    document.getElementById("cpuBar").style.width = cpuPct + "%";
+    document.getElementById("cpuSub").textContent = "Load avg: " + (s.load_1m ?? "--") + " (" + (s.cpu_cores || "?") + " threads)";
+
+    const rUsed = s.ram_used_bytes || 0;
+    const rTot = s.ram_total_bytes || 1;
+    const rPct = Math.min(100, Math.round((rUsed / rTot) * 100));
+    document.getElementById("ramText").textContent = fmtBytes(rUsed) + " / " + fmtBytes(rTot);
+    document.getElementById("ramBar").style.width = rPct + "%";
+    document.getElementById("ramSub").textContent = "Available: " + fmtBytes(s.ram_avail_bytes || 0);
+
+    const dUsed = s.disk_used_bytes || 0;
+    const dTot = s.disk_total_bytes || 1;
+    const dPct = Math.min(100, Math.round((dUsed / dTot) * 100));
+    document.getElementById("diskText").textContent = fmtBytes(dUsed) + " / " + fmtBytes(dTot);
+    document.getElementById("diskBar").style.width = dPct + "%";
+    document.getElementById("diskSub").textContent = "Free: " + fmtBytes(s.disk_free_bytes || 0);
+  } catch (e) {}
+}
+
+async function refreshAll() {
+  try {
+    const res = await fetch("/api/status");
+    const data = await res.json();
+    const badge = document.getElementById("connBadge");
+    badge.textContent = "Online";
+    badge.className = "pill ok";
+
+    const loaded = data.loaded || [];
+    document.getElementById("loadedCount").textContent = loaded.length + " loaded";
+    const loadedBody = document.getElementById("loadedBody");
+    if (!loaded.length) {
+      loadedBody.innerHTML = '<tr><td colspan="5" class="muted">No models currently loaded</td></tr>';
+    } else {
+      loadedBody.innerHTML = loaded.map(function(item) {
+        const vram = item.size_vram || 0;
+        const total = item.size || 1;
+        const gpuPct = Math.min(100, Math.round((vram / total) * 100));
+        const exp = item.expires_at ? new Date(item.expires_at).toLocaleTimeString() : "-";
+        return '<tr>' +
+          '<td class="mono"><b>' + item.name + '</b></td>' +
+          '<td>' + fmtBytes(vram) + ' <span class="muted">/ ' + fmtBytes(item.size) + '</span></td>' +
+          '<td><div class="row"><div class="bar-wrap" style="width:90px;"><div class="bar" style="width:' + gpuPct + '%"></div></div><span class="muted">' + gpuPct + '% GPU</span></div></td>' +
+          '<td class="muted">' + exp + '</td>' +
+          '<td><button class="sm danger" onclick="unloadModel(\'' + item.name + '\')">Unload</button></td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    currentModels = data.models || [];
+    document.getElementById("localCount").textContent = currentModels.length + " models";
+    const localBody = document.getElementById("localBody");
+    if (!currentModels.length) {
+      localBody.innerHTML = '<tr><td colspan="3" class="muted">No local models</td></tr>';
+    } else {
+      localBody.innerHTML = currentModels.map(function(m) {
+        return '<tr>' +
+          '<td class="mono">' + m.name + '</td>' +
+          '<td>' + fmtBytes(m.size) + '</td>' +
+          '<td><div class="row">' +
+            '<button class="sm primary" onclick="loadModel(\'' + m.name + '\')">Load</button>' +
+            '<button class="sm danger" onclick="deleteModel(\'' + m.name + '\')">Delete</button>' +
+          '</div></td>' +
+        '</tr>';
+      }).join("");
+    }
+
+    const sel = document.getElementById("activeModel");
+    const prev = sel.value;
+    sel.innerHTML = currentModels.map(function(m) { return '<option value="' + m.name + '">' + m.name + '</option>'; }).join("");
+    if (prev && currentModels.some(function(m) { return m.name === prev; })) sel.value = prev;
+    renderApiInfo(sel.value);
+  } catch (e) {
+    const badge = document.getElementById("connBadge");
+    badge.textContent = "Offline";
+    badge.className = "pill";
+  }
+  refreshSystem();
+}
+
+async function loadModel(name) {
+  const opts = getLoadOpts();
+  document.getElementById("rawOutput").textContent = "Loading " + name + " into memory...";
+  await fetch("/api/load", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ model: name, keep_alive: opts.keep_alive, num_ctx: opts.num_ctx })
+  });
+  document.getElementById("rawOutput").textContent = "Loaded: " + name;
+  refreshAll();
+}
+
+async function unloadModel(name) {
+  await fetch("/api/unload", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ model: name })
+  });
+  refreshAll();
+}
+
+async function deleteModel(name) {
+  if (!confirm("Delete model " + name + "?")) return;
+  await fetch("/api/delete", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ model: name })
+  });
+  refreshAll();
+}
+
+async function pullModel() {
+  const name = document.getElementById("pullInput").value.trim();
+  if (!name) return;
+  const logEl = document.getElementById("pullLog");
+  logEl.style.display = "block";
+  logEl.textContent = "Pulling " + name + "...";
+  const res = await fetch("/api/pull", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ model: name })
+  });
+  const data = await res.json();
+  logEl.textContent = data.status || data.error || "Done";
+  refreshAll();
+}
+
+async function runRawTest() {
+  const model = document.getElementById("activeModel").value;
+  const prompt = document.getElementById("rawPromptInput").value.trim();
+  if (!model || !prompt) return;
+  const opts = getLoadOpts();
+  const temperature = parseFloat(document.getElementById("tempInput").value || "0.7");
+  document.getElementById("rawOutput").textContent = "Generating...";
+  document.getElementById("rawStats").textContent = "";
+
+  const res = await fetch("/api/test", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ model: model, prompt: prompt, temperature: temperature, keep_alive: opts.keep_alive, num_ctx: opts.num_ctx })
+  });
+  const d = await res.json();
+  if (!res.ok) {
+    document.getElementById("rawOutput").textContent = "Error: " + (d.detail || d.error || "Failed");
+    return;
+  }
+  document.getElementById("rawOutput").textContent = d.response || "";
+  document.getElementById("rawStats").textContent =
+    "Speed: " + d.tokens_per_sec + " tok/s | Eval tokens: " + d.eval_count + " | Total: " + d.total_duration_ms + " ms";
+  refreshAll();
+}
+
+function renderChat() {
+  const box = document.getElementById("chatBox");
+  if (!chatHistory.length) {
+    box.innerHTML = '<div class="muted">Select a model and send a message to test multi-turn behavior.</div>';
+    return;
+  }
+  box.innerHTML = chatHistory.map(function(m) {
+    const cls = m.role === "user" ? "user" : "assistant";
+    const label = m.role === "user" ? "You" : "Assistant";
+    const div = document.createElement("div");
+    div.className = "msg " + cls;
+    const roleEl = document.createElement("div");
+    roleEl.className = "msg-role";
+    roleEl.textContent = label;
+    const txtEl = document.createElement("div");
+    txtEl.textContent = m.content;
+    div.appendChild(roleEl);
+    div.appendChild(txtEl);
+    return div.outerHTML;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+function clearChat() {
+  chatHistory = [];
+  document.getElementById("chatStats").textContent = "";
+  renderChat();
+}
+
+async function sendChat() {
+  const model = document.getElementById("activeModel").value;
+  const input = document.getElementById("chatInput");
+  const text = input.value.trim();
+  if (!model || !text) return;
+  input.value = "";
+
+  chatHistory.push({ role: "user", content: text });
+  renderChat();
+  document.getElementById("chatStats").textContent = "Thinking...";
+
+  const opts = getLoadOpts();
+  const temperature = parseFloat(document.getElementById("tempInput").value || "0.7");
+  const sysPrompt = document.getElementById("sysPromptInput").value.trim();
+  const messages = [];
+  if (sysPrompt) messages.push({ role: "system", content: sysPrompt });
+  for (let i = 0; i < chatHistory.length; i++) messages.push(chatHistory[i]);
+
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ model: model, messages: messages, temperature: temperature, keep_alive: opts.keep_alive, num_ctx: opts.num_ctx })
+  });
+  const d = await res.json();
+  if (!res.ok) {
+    chatHistory.push({ role: "assistant", content: "Error: " + (d.detail || d.error || "Failed") });
+    document.getElementById("chatStats").textContent = "";
+    renderChat();
+    return;
+  }
+  chatHistory.push({ role: "assistant", content: d.response || "" });
+  document.getElementById("chatStats").textContent =
+    "Model: " + model + " | Speed: " + d.tokens_per_sec + " tok/s | Eval tokens: " + d.eval_count + " | Total: " + d.total_duration_ms + " ms";
+  renderChat();
+  refreshAll();
+}
+
+document.getElementById("activeModel").addEventListener("change", function(e) { renderApiInfo(e.target.value); });
+refreshAll();
+setInterval(refreshAll, 5000);
+setInterval(refreshSystem, 2000);
+</script>
+</body>
+</html>
