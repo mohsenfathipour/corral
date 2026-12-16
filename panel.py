@@ -1,7 +1,9 @@
 import base64
 import collections
 import hmac
+import html
 import json
+import re
 import os
 import shutil
 import socketserver
@@ -271,6 +273,251 @@ def get_system_stats():
     }
 
 
+DISCOVER_TTL = 600.0
+DISCOVER_CACHE = {}
+DISCOVER_LOCK = threading.Lock()
+WEB_UA = "ollama-studio-panel"
+
+
+def fetch_web(url, accept="text/html", timeout=20):
+    with DISCOVER_LOCK:
+        hit = DISCOVER_CACHE.get(url)
+        if hit and time.time() - hit[0] < DISCOVER_TTL:
+            return hit[1]
+    req = urllib.request.Request(url, headers={"User-Agent": WEB_UA, "Accept": accept})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        body = r.read().decode("utf-8", "replace")
+    with DISCOVER_LOCK:
+        if len(DISCOVER_CACHE) > 300:
+            DISCOVER_CACHE.clear()
+        DISCOVER_CACHE[url] = (time.time(), body)
+    return body
+
+
+def _strip_tags(s):
+    return html.unescape(re.sub(r"<[^>]+>", "", s)).strip()
+
+
+def parse_ollama_search(page):
+    out = []
+    for li in re.findall(r"<li\b.*?</li>", page, re.S):
+        m = re.search(r'href="/library/([^"?#]+)"', li)
+        if not m:
+            continue
+        p = re.search(r"<p\b[^>]*>(.*?)</p>", li, re.S)
+        badges = re.findall(r'<span\s+class="[^"]*rounded-md[^"]*(indigo|blue)[^"]*"[^>]*>([^<]+)</span>', li)
+        dl = re.search(r'title="([\d,]+) downloads"', li)
+        tags = re.search(r"<span\s*>(\d+) tags?</span>", li)
+        upd = re.search(r'title="Updated ([^"]+)"', li)
+        out.append({
+            "name": m.group(1),
+            "description": _strip_tags(p.group(1)) if p else "",
+            "capabilities": [b[1].strip() for b in badges if b[0] == "indigo"],
+            "sizes": [b[1].strip() for b in badges if b[0] == "blue"],
+            "downloads": int(dl.group(1).replace(",", "")) if dl else None,
+            "tag_count": int(tags.group(1)) if tags else None,
+            "updated": upd.group(1) if upd else "",
+        })
+    return out
+
+
+def parse_ollama_tags(page, name):
+    pat = re.compile(r'<a href="/library/(' + re.escape(name) + r':[^"]+)" class="md:hidden.*?font-mono">\s*([0-9a-f]+)\s*</span>(.*?)</a>', re.S)
+    out, seen = [], set()
+    for m in pat.finditer(page):
+        if m.group(1) in seen:
+            continue
+        seen.add(m.group(1))
+        parts = [re.sub(r"\s+", " ", x).strip() for x in _strip_tags(m.group(3)).split("•")]
+        parts = [x for x in parts if x]
+        out.append({
+            "tag": m.group(1),
+            "digest": m.group(2),
+            "size": parts[0] if parts else "",
+            "context": next((x.replace(" context window", "") for x in parts if "context" in x), ""),
+            "input": next((x.replace(" input", "") for x in parts if x.endswith(" input")), ""),
+            "updated": parts[-1] if len(parts) > 1 else "",
+            "cloud": "cloud" in m.group(1).split(":", 1)[1],
+        })
+    return out
+
+
+QUANT_RE = re.compile(r"(?i)[-._](I?Q\d(?:_[A-Z0-9]+)*|BF16|F16|F32|MXFP4(?:_[A-Z0-9]+)*)$")
+SPLIT_RE = re.compile(r"(?i)-\d{5}-of-(\d{5})$")
+
+
+def hf_search(q):
+    url = "https://huggingface.co/api/models?" + urllib.parse.urlencode(
+        {"search": q, "filter": "gguf", "sort": "downloads", "direction": "-1", "limit": "40"})
+    items = json.loads(fetch_web(url, "application/json"))
+    return [{
+        "name": it.get("id"),
+        "downloads": it.get("downloads"),
+        "likes": it.get("likes"),
+        "updated": it.get("lastModified") or it.get("createdAt") or "",
+        "pipeline": it.get("pipeline_tag") or "",
+    } for it in items]
+
+
+def hf_files(repo):
+    if not re.match(r"^\w[\w.-]*/\w[\w.-]*$", repo or ""):
+        raise ValueError("Bad repository name")
+    d = json.loads(fetch_web("https://huggingface.co/api/models/{}?blobs=true".format(repo), "application/json"))
+    quants, has_mmproj = collections.OrderedDict(), False
+    for s in d.get("siblings", []):
+        fn = s.get("rfilename", "")
+        if not fn.lower().endswith(".gguf"):
+            continue
+        base = fn.rsplit("/", 1)[-1][:-5]
+        if "mmproj" in base.lower():
+            has_mmproj = True
+            continue
+        split = SPLIT_RE.search(base)
+        if split:
+            base = base[:split.start()]
+        m = QUANT_RE.search(base)
+        quant = m.group(1).upper() if m else base
+        q = quants.setdefault(quant, {"quant": quant, "size_bytes": 0, "files": 0, "split": False})
+        q["size_bytes"] += s.get("size") or 0
+        q["files"] += 1
+        q["split"] = q["split"] or bool(split)
+    out = []
+    for q in quants.values():
+        q["tag"] = "hf.co/{}:{}".format(repo, q["quant"])
+        out.append(q)
+    out.sort(key=lambda x: x["size_bytes"])
+    return {"tags": out, "vision": has_mmproj, "downloads": d.get("downloads"),
+            "updated": d.get("lastModified", ""), "license": (d.get("cardData") or {}).get("license", "")}
+
+
+PULLS = collections.OrderedDict()
+PULL_LOCK = threading.Lock()
+PULL_WAKE = threading.Event()
+PULL_KEEP = 20
+
+
+def _pull_public(p):
+    return {k: v for k, v in p.items() if not k.startswith("_")}
+
+
+def pull_list():
+    with PULL_LOCK:
+        return [_pull_public(p) for p in PULLS.values()]
+
+
+def pull_enqueue(name, source, client):
+    with PULL_LOCK:
+        cur = PULLS.get(name)
+        if cur and cur["state"] in ("queued", "running"):
+            return False
+        PULLS.pop(name, None)
+        PULLS[name] = {"name": name, "state": "queued", "status": "waiting", "completed": 0, "total": 0, "speed": 0,
+                       "error": None, "queued_at": time.time(), "started_at": None, "ended_at": None,
+                       "_cancel": False, "_source": source, "_client": client}
+        finished = [k for k, p in PULLS.items() if p["state"] not in ("queued", "running")]
+        for k in finished[:max(0, len(finished) - PULL_KEEP)]:
+            del PULLS[k]
+    PULL_WAKE.set()
+    return True
+
+
+def pull_cancel(name):
+    with PULL_LOCK:
+        p = PULLS.get(name)
+        if not p:
+            return False
+        if p["state"] == "queued":
+            p.update({"state": "cancelled", "status": "cancelled", "ended_at": time.time()})
+        elif p["state"] == "running":
+            p["_cancel"] = True
+        return True
+
+
+def pull_clear():
+    with PULL_LOCK:
+        for k in [k for k, p in PULLS.items() if p["state"] not in ("queued", "running")]:
+            del PULLS[k]
+
+
+def _run_pull(p):
+    name = p["name"]
+    entry = {"model": name, "endpoint": "/api/pull", "source": p["_source"], "client": p["_client"]}
+    started = time.time()
+    with PULL_LOCK:
+        p.update({"state": "running", "status": "starting", "started_at": started})
+    layers, state, error = {}, "failed", None
+    last_t, last_b = started, 0
+    resp = None
+    try:
+        req = urllib.request.Request(OLLAMA_URL + "/api/pull", data=json.dumps({"model": name}).encode("utf-8"),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+        resp = urllib.request.urlopen(req, timeout=7200)
+        for raw in resp:
+            line = raw.strip()
+            if not line:
+                continue
+            obj = json.loads(line.decode("utf-8"))
+            if obj.get("error"):
+                error = obj["error"]
+                break
+            if obj.get("digest") and obj.get("total"):
+                layers[obj["digest"]] = (obj["total"], obj.get("completed") or 0)
+            total = sum(t for t, _ in layers.values())
+            done = sum(c for _, c in layers.values())
+            now = time.time()
+            with PULL_LOCK:
+                if now - last_t >= 1.0:
+                    p["speed"] = max(0, (done - last_b) / (now - last_t))
+                    last_t, last_b = now, done
+                p.update({"status": obj.get("status", ""), "completed": done, "total": total})
+                cancel = p["_cancel"]
+            if obj.get("status") == "success":
+                state = "done"
+                break
+            if cancel:
+                state = "cancelled"
+                break
+        else:
+            error = error or "download stream ended before success"
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "ignore")
+        try:
+            error = json.loads(body).get("error", body)
+        except ValueError:
+            error = body or str(e)
+    except Exception as e:
+        error = str(e)
+    finally:
+        if resp is not None:
+            resp.close()
+    if state == "done":
+        error = None
+    ended = time.time()
+    with PULL_LOCK:
+        p.update({"state": state if not error else "failed", "error": error, "ended_at": ended, "speed": 0,
+                  "status": "done" if state == "done" else ("cancelled" if state == "cancelled" else "failed")})
+    invalidate_tags()
+    entry.update({"status": {"done": "ok", "cancelled": "cancelled"}.get(p["state"], "error"), "error": error,
+                  "total_ms": round((ended - started) * 1000, 1)})
+    record_request(entry)
+
+
+def pull_worker():
+    while True:
+        PULL_WAKE.wait(5)
+        PULL_WAKE.clear()
+        while True:
+            with PULL_LOCK:
+                nxt = next((p for p in PULLS.values() if p["state"] == "queued"), None)
+            if not nxt:
+                break
+            try:
+                _run_pull(nxt)
+            except Exception as e:
+                with PULL_LOCK:
+                    nxt.update({"state": "failed", "error": str(e), "ended_at": time.time()})
+
+
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.0"
 
@@ -372,6 +619,33 @@ class Handler(BaseHTTPRequestHandler):
             with REQ_LOCK:
                 items = [e for e in REQ_LOG if e.get("id", 0) > after and (not model or e.get("model") == model)]
             self._send_json(200, {"items": items[-500:]})
+        elif path == "/api/pulls":
+            self._send_json(200, {"items": pull_list()})
+        elif path == "/api/discover/search":
+            source, term = q.get("source", "ollama"), q.get("q", "").strip()[:100]
+            try:
+                if source == "hf":
+                    results = hf_search(term or "gguf")
+                else:
+                    page = fetch_web("https://ollama.com/search?" + urllib.parse.urlencode({"q": term}) if term else "https://ollama.com/search")
+                    results = parse_ollama_search(page)
+                self._send_json(200, {"source": source, "results": results})
+            except Exception as e:
+                self._send_json(502, {"detail": "Search failed ({}): {}".format("Hugging Face" if source == "hf" else "ollama.com", e)})
+        elif path == "/api/discover/tags":
+            source, name = q.get("source", "ollama"), q.get("name", "").strip()
+            try:
+                if source == "hf":
+                    self._send_json(200, hf_files(name))
+                else:
+                    if not re.match(r"^\w[\w.-]*$", name):
+                        raise ValueError("Bad model name")
+                    tags = parse_ollama_tags(fetch_web("https://ollama.com/library/{}/tags".format(name)), name)
+                    if not tags:
+                        raise ValueError("no tags found on ollama.com (the page layout may have changed)")
+                    self._send_json(200, {"tags": tags})
+            except Exception as e:
+                self._send_json(502, {"detail": "Cannot list versions of {}: {}".format(name, e)})
         else:
             self._send_json(404, {"detail": "Not found"})
 
@@ -526,6 +800,18 @@ class Handler(BaseHTTPRequestHandler):
                 self._send_json(200, {"ok": True})
             elif path == "/api/show":
                 self._send_json(200, ollama_req("POST", "/api/show", {"model": data["model"]}, timeout=30))
+            elif path == "/api/pulls":
+                name = str(data.get("model", "")).strip()
+                if not name or len(name) > 200 or any(c.isspace() for c in name):
+                    self._send_json(400, {"detail": "Give a model name such as qwen3:8b"})
+                    return
+                added = pull_enqueue(name, self.headers.get("X-Panel-Source", "download"), self.client_address[0])
+                self._send_json(200 if added else 409, {"items": pull_list()} if added else {"detail": name + " is already downloading"})
+            elif path == "/api/pulls/cancel":
+                self._send_json(200 if pull_cancel(str(data.get("model", ""))) else 404, {"items": pull_list()})
+            elif path == "/api/pulls/clear":
+                pull_clear()
+                self._send_json(200, {"items": pull_list()})
             else:
                 self._send_json(404, {"detail": "Not found"})
         except urllib.error.HTTPError as e:
@@ -548,6 +834,7 @@ class ThreadedHTTPServer(socketserver.ThreadingMixIn, HTTPServer):
 
 if __name__ == "__main__":
     load_request_log()
+    threading.Thread(target=pull_worker, name="pull-worker", daemon=True).start()
     srv = ThreadedHTTPServer((HOST, PORT), Handler)
     print("Serving Ollama Studio on http://{}:{} (Ollama: {})".format(HOST, PORT, OLLAMA_URL), flush=True)
     if not PANEL_PASSWORD:

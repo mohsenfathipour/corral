@@ -25,39 +25,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 a { color: var(--info); }
 
 /* shell */
-.app { display: grid; grid-template-columns: 300px 1fr; grid-template-rows: 56px 1fr; height: 100vh; }
-.topbar { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 0 14px; background: var(--surface); border-bottom: 1px solid var(--border); min-width: 0; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; width: 272px; flex: none; }
+.app { display: grid; grid-template-rows: 56px 1fr; height: 100vh; }
+.topbar { display: flex; align-items: center; gap: 14px; padding: 0 16px; background: var(--surface); border-bottom: 1px solid var(--border); min-width: 0; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; flex: none; }
 .brand-logo { width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, #7c6cff, #4f8cff); display: grid; place-items: center; flex: none; }
 .brand small { display: block; font-weight: 500; color: var(--muted); font-size: 11px; line-height: 1.2; }
-.res-strip { display: flex; gap: 8px; flex: 1; min-width: 0; overflow: hidden; }
-.res-chip { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; padding: 5px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); min-width: 128px; cursor: pointer; }
+.nav { display: flex; gap: 2px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 3px; flex: none; }
+.nav-btn { border: 0; background: none; color: var(--muted); padding: 5px 13px; border-radius: 7px; cursor: pointer; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active { background: var(--surface-3); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-2); }
+.nav-btn .cnt { font-size: 11px; color: var(--faint); }
+.res-strip { display: flex; gap: 8px; flex: 1; min-width: 0; overflow: hidden; justify-content: flex-end; }
+.res-chip { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; padding: 5px 10px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2); min-width: 124px; cursor: pointer; }
 .res-chip:hover { border-color: var(--border-2); }
 .res-chip .lbl { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; grid-row: 1; }
 .res-chip .val { font-size: 12.5px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; grid-row: 1; white-space: nowrap; }
 .res-chip .bar-wrap { grid-column: 1 / 3; margin-top: 4px; height: 4px; }
 .conn { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); white-space: nowrap; }
 
-.sidebar { background: var(--surface); border-right: 1px solid var(--border); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
-.side-top { padding: 12px 12px 8px; display: grid; gap: 8px; }
-.side-list { overflow-y: auto; padding: 4px 8px 16px; min-height: 0; }
-.side-sec { font-size: 11px; font-weight: 600; color: var(--faint); text-transform: uppercase; letter-spacing: .7px; padding: 12px 8px 6px; display: flex; justify-content: space-between; }
-.m-item { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 9px; padding: 8px; border-radius: 8px; cursor: pointer; position: relative; }
-.m-item:hover { background: var(--surface-2); }
-.m-item.sel { background: var(--accent-soft); }
-.m-item.sel::before { content: ""; position: absolute; left: -8px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent); }
-.m-name { font-family: var(--mono); font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.m-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.m-act { opacity: 0; transition: opacity .12s; }
-.m-item:hover .m-act, .m-item.sel .m-act, .m-act.busy { opacity: 1; }
-.server-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); }
-.server-item:hover { border-color: var(--border-2); }
-.server-item.sel { border-color: var(--accent-line); background: var(--accent-soft); }
-.server-item svg { width: 18px; height: 18px; color: var(--muted); flex: none; }
-.pull-mini { padding: 10px 12px; border: 1px solid var(--accent-line); border-radius: 9px; background: var(--accent-soft); display: grid; gap: 6px; font-size: 12px; }
-
 .main { min-width: 0; min-height: 0; overflow: hidden; display: grid; grid-template-rows: auto auto 1fr; }
-.detail-head { padding: 16px 24px 12px; display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.page-head { padding: 18px 24px 12px; display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.page-title { font-size: 19px; font-weight: 700; }
 .detail-title { font-family: var(--mono); font-size: 19px; font-weight: 700; word-break: break-all; }
 .detail-state { font-size: 12.5px; color: var(--muted); margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 .load-box { display: flex; gap: 8px; align-items: flex-end; flex-wrap: wrap; margin-left: auto; }
@@ -70,9 +58,10 @@ a { color: var(--info); }
 .tab .cnt:empty { display: none; }
 .tab-body { overflow: auto; min-height: 0; }
 .pad { padding: 20px 24px 40px; max-width: 1200px; }
+.wide { padding: 0 24px 40px; }
 
 /* primitives */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 500; white-space: nowrap; transition: background .12s, border-color .12s; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border-2); background: var(--surface-2); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 500; white-space: nowrap; transition: background .12s, border-color .12s; text-decoration: none; }
 .btn:hover:not(:disabled) { background: var(--surface-3); border-color: #414a5d; }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 .btn svg { width: 15px; height: 15px; }
@@ -82,14 +71,14 @@ a { color: var(--info); }
 .btn.danger:hover:not(:disabled) { background: rgba(248,113,113,.1); }
 .btn.ghost { background: transparent; border-color: transparent; color: var(--muted); }
 .btn.ghost:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+.btn.icon { padding: 4px 6px; }
 .btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
 .btn.xs { padding: 2px 7px; font-size: 11.5px; border-radius: 6px; }
 .input, .select, .textarea { background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 8px; padding: 7px 10px; font-size: 13px; outline: none; }
 .input:focus, .select:focus, .textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input.sm, .select.sm { padding: 4px 8px; font-size: 12px; }
-.select.sm { padding-right: 28px; }
+.select { padding-right: 28px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b93a4' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; cursor: pointer; }
 .load-box .select { min-width: 132px; }
-.select { padding-right: 26px; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%238b93a4' stroke-width='1.5' fill='none'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 9px center; cursor: pointer; }
 .textarea { width: 100%; resize: vertical; line-height: 1.5; }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; }
 .card-pad { padding: 16px; }
@@ -100,7 +89,7 @@ a { color: var(--info); }
 .spacer { flex: 1; }
 .grid { display: grid; gap: 14px; }
 .g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); flex: none; display: inline-block; }
 .dot.ok { background: var(--ok); box-shadow: 0 0 0 3px rgba(52,211,153,.18); }
 .dot.bad { background: var(--bad); }
 .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500; padding: 1px 7px; border-radius: 999px; background: var(--surface-3); color: var(--muted); white-space: nowrap; }
@@ -131,6 +120,46 @@ td.num { font-family: var(--mono); font-size: 12px; }
 details.box { border: 1px solid var(--border); border-radius: 9px; background: var(--surface); }
 details.box > summary { padding: 9px 12px; cursor: pointer; font-size: 13px; font-weight: 500; }
 details.box pre { margin: 0; padding: 12px; border-top: 1px solid var(--border); max-height: 340px; overflow: auto; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; }
+.seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border-2); border-radius: 8px; padding: 2px; }
+.seg button { border: 0; background: none; color: var(--muted); padding: 3px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.seg button.on { background: var(--surface-3); color: var(--text); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border-2); background: var(--surface-2); cursor: pointer; color: var(--muted); text-decoration: none; }
+.chip:hover { color: var(--text); border-color: var(--accent-line); }
+.chip.on { color: var(--text); background: var(--accent-soft); border-color: var(--accent-line); }
+
+/* models table */
+.toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 24px 14px; }
+.mt tbody tr { cursor: pointer; }
+.mt tbody tr:hover td { background: rgba(255,255,255,.025); }
+.mt td { vertical-align: middle; padding: 10px; }
+.mt .name { font-family: var(--mono); font-weight: 600; font-size: 13px; }
+.mt .acts { white-space: nowrap; text-align: right; }
+.mt .acts .btn { margin-left: 4px; }
+
+/* discover */
+.disc { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; height: 100%; min-height: 0; border-top: 1px solid var(--border); }
+.disc-list { border-right: 1px solid var(--border); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+.disc-search { padding: 14px; display: grid; gap: 10px; border-bottom: 1px solid var(--border); }
+.disc-results { overflow-y: auto; min-height: 0; }
+.result { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; display: grid; gap: 5px; }
+.result:hover { background: var(--surface); }
+.result.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
+.result .rn { font-family: var(--mono); font-weight: 600; font-size: 13px; word-break: break-all; }
+.result .rd { font-size: 12.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.result .rm { font-size: 11.5px; color: var(--faint); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.disc-detail { overflow-y: auto; min-height: 0; }
+.vt td { vertical-align: middle; }
+.vt tr.inst td { background: rgba(52,211,153,.04); }
+
+/* dock */
+.dock { position: fixed; right: 16px; bottom: 16px; width: 360px; z-index: 80; box-shadow: 0 14px 40px rgba(0,0,0,.45); }
+.dock-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; }
+.dock-item { padding: 10px 12px; border-bottom: 1px solid var(--border); display: grid; gap: 6px; font-size: 12px; }
+.dock-item:last-child { border-bottom: 0; }
+.dock.min .dock-item { display: none; }
+.dock-head { cursor: pointer; user-select: none; }
+.dock-item .dn { font-family: var(--mono); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0; }
 
 /* metric cards */
 .metric-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
@@ -154,6 +183,7 @@ details.box pre { margin: 0; padding: 12px; border-top: 1px solid var(--border);
 .log-line.ERROR .m { color: #fecaca; }
 .log-line mark { background: rgba(124,108,255,.3); color: inherit; border-radius: 3px; padding: 0 2px; }
 .log-line .kvs { color: var(--faint); }
+.log-line .rep { color: var(--faint); font-size: 11px; }
 
 /* chat */
 .chat-tab { display: grid; grid-template-columns: 1fr auto; height: 100%; min-height: 0; position: relative; }
@@ -223,6 +253,7 @@ details.think summary::-webkit-details-marker { display: none; }
 
 /* api docs */
 .doc-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.doc-nav .chip { font-family: var(--mono); }
 .endpoint-card { margin-bottom: 4px; scroll-margin-top: 12px; }
 .ep-head { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .method { font-family: var(--mono); font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: rgba(52,211,153,.12); color: var(--ok); min-width: 46px; text-align: center; }
@@ -234,21 +265,19 @@ details.think summary::-webkit-details-marker { display: none; }
 .resp-box { background: #0a0c10; border: 1px solid var(--border); border-radius: 9px; padding: 12px 14px; max-height: 460px; overflow: auto; font-family: var(--mono); font-size: 12px; white-space: pre-wrap; word-break: break-word; min-height: 80px; }
 
 /* overlays */
-#toasts { position: fixed; right: 16px; bottom: 16px; display: grid; gap: 8px; z-index: 100; max-width: 380px; }
+#toasts { position: fixed; left: 50%; transform: translateX(-50%); bottom: 16px; display: grid; gap: 8px; z-index: 100; max-width: 460px; }
 .toast { background: var(--surface-2); border: 1px solid var(--border-2); border-left: 3px solid var(--info); border-radius: 9px; padding: 10px 14px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.4); word-break: break-word; }
 .toast.ok { border-left-color: var(--ok); } .toast.bad { border-left-color: var(--bad); } .toast.warn { border-left-color: var(--warn); }
 .overlay { position: fixed; inset: 0; background: rgba(5,6,10,.62); z-index: 90; display: none; }
 .overlay.open { display: block; }
-.modal { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); width: min(520px, calc(100% - 32px)); z-index: 91; padding: 20px; display: none; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.modal { position: fixed; left: 50%; top: 14%; transform: translateX(-50%); width: min(500px, calc(100% - 32px)); z-index: 91; padding: 20px; display: none; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
 .modal.open { display: block; }
-.modal h3 { margin: 0 0 6px; font-size: 16px; }
+.modal h3 { margin: 0 0 6px; font-size: 16px; word-break: break-all; }
 .modal p { margin: 0 0 16px; color: var(--muted); }
-.chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.chip { font-family: var(--mono); font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-2); background: var(--surface-2); cursor: pointer; color: var(--muted); text-decoration: none; }
-.chip:hover { color: var(--text); border-color: var(--accent-line); }
 
-@media (max-width: 1100px) { .g2 { grid-template-columns: 1fr; } .chat-settings { position: absolute; right: 0; top: 0; bottom: 0; z-index: 20; } .res-chip.opt { display: none; } }
-@media (max-width: 820px) { .app { grid-template-columns: 220px 1fr; } .brand { width: auto; } .brand > div { display: none; } .res-strip .res-chip:nth-child(n+3) { display: none; } }
+@media (max-width: 1250px) { .res-chip.opt { display: none; } }
+@media (max-width: 1100px) { .g2 { grid-template-columns: 1fr; } .chat-settings { position: absolute; right: 0; top: 0; bottom: 0; z-index: 20; } .mt .hide-md { display: none; } }
+@media (max-width: 900px) { .brand > div { display: none; } .res-strip .res-chip:nth-child(n+3) { display: none; } .disc { grid-template-columns: 1fr; } .disc-list { max-height: 45vh; } }
 </style>
 </head>
 <body>
@@ -258,42 +287,23 @@ details.think summary::-webkit-details-marker { display: none; }
       <div class="brand-logo"><svg width="16" height="16" viewBox="0 0 32 32"><path d="M7 23V9l9 7 9-7v14" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
       <div>Ollama Studio<small id="brandHost"></small></div>
     </div>
+    <nav class="nav" id="nav">
+      <button class="nav-btn" data-nav="models">Models <span class="cnt" id="navCount"></span></button>
+      <button class="nav-btn" data-nav="discover">Discover</button>
+      <button class="nav-btn" data-nav="server">Server</button>
+    </nav>
     <div class="res-strip" id="resStrip"></div>
     <div class="conn"><span class="dot" id="connDot"></span><span id="connText">Connecting…</span></div>
   </header>
-
-  <aside class="sidebar">
-    <div class="side-top">
-      <div class="server-item" id="serverItem"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></svg><div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:13px;">Server</div><div class="m-sub">Resources, full log, all requests</div></div></div>
-      <div class="row" style="flex-wrap:nowrap;">
-        <input class="input sm" id="search" placeholder="Search models" style="flex:1; min-width:0;" />
-        <button class="btn primary sm" id="btnDownload" title="Download a model"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>Download</button>
-      </div>
-      <div class="pull-mini" id="pullMini" hidden>
-        <div class="row" style="flex-wrap:nowrap;"><span class="spinner" id="pullSpin"></span><b class="mono" id="pullName" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;"></b><button class="btn xs danger" id="btnPullCancel">Cancel</button></div>
-        <div class="bar-wrap"><div class="bar accent" id="pullBar"></div></div>
-        <div class="row muted" style="justify-content:space-between;"><span id="pullStatus"></span><span class="mono" id="pullNums"></span></div>
-      </div>
-    </div>
-    <div class="side-list" id="sideList"></div>
-  </aside>
-
   <main class="main" id="main"></main>
 </div>
 
+<div class="card dock" id="dock" hidden></div>
 <div id="toasts" aria-live="polite"></div>
 <div class="overlay" id="overlay"></div>
 <div class="modal card" id="confirmModal" role="dialog" aria-modal="true">
   <h3 id="cmTitle"></h3><p id="cmText"></p>
   <div class="row" style="justify-content:flex-end;"><button class="btn" id="cmCancel">Cancel</button><button class="btn danger" id="cmOk">OK</button></div>
-</div>
-<div class="modal card" id="dlModal" role="dialog" aria-modal="true">
-  <h3>Download a model</h3>
-  <p>Enter a name from the <a href="https://ollama.com/library" target="_blank" rel="noopener">Ollama library</a> or a Hugging Face GGUF repo (<span class="mono">hf.co/user/repo:Q4_K_M</span>).</p>
-  <input class="input" id="dlInput" style="width:100%;" placeholder="e.g. qwen3:8b" />
-  <div class="muted" style="font-size:12px;margin:12px 0 6px;">Popular</div>
-  <div class="chips" id="dlChips"></div>
-  <div class="row" style="margin-top:18px;"><span class="muted" id="dlDisk" style="font-size:12px;"></span><span class="spacer"></span><button class="btn" id="dlCancel">Close</button><button class="btn primary" id="dlStart">Download</button></div>
 </div>
 
 <script>
@@ -303,10 +313,11 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const OLLAMA_PUBLIC = location.protocol + "//" + location.hostname + ":11434";
 const DEFAULT_SETTINGS = { system: "", temperature: 0.7, top_p: 0.9, num_ctx: "", keep_alive: "30m", num_predict: "", seed: "", think: true };
-const POPULAR = ["llama3.2:3b", "qwen3:8b", "qwen3:14b", "gemma3:12b", "deepseek-r1:8b", "qwen2.5vl:7b", "mistral-small3.2", "nomic-embed-text", "bge-m3"];
 const CTX_OPTS = [["", "Model default"], ["2048", "2K"], ["4096", "4K"], ["8192", "8K"], ["16384", "16K"], ["32768", "32K"], ["65536", "64K"], ["131072", "128K"]];
 const KEEP_OPTS = [["5m", "5 min"], ["10m", "10 min"], ["30m", "30 min"], ["2h", "2 hours"], ["24h", "24 hours"], ["-1", "Forever"]];
 const HIST_LEN = 90;
+const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>';
 
 function store(k, v) { try { localStorage.setItem("ostudio2." + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
 function restore(k, d) { try { const v = JSON.parse(localStorage.getItem("ostudio2." + k)); return v == null ? d : v; } catch (e) { return d; } }
@@ -317,8 +328,10 @@ function fmtBytes(b) {
   if (b >= 1024 ** 2) return Math.round(b / 1024 ** 2) + " MB";
   return Math.round(b / 1024) + " KB";
 }
+function parseSize(s) { const m = /([\d.]+)\s*([KMGT]?)B/i.exec(s || ""); if (!m) return null; return parseFloat(m[1]) * ({ "": 1, K: 1e3, M: 1e6, G: 1e9, T: 1e12 }[m[2].toUpperCase()]); }
 const fmtNum = (n) => (n == null || n === "" ? "—" : Number(n).toLocaleString());
-const fmtMs = (ms) => (ms == null ? "—" : ms >= 1000 ? (ms / 1000).toFixed(ms >= 10000 ? 0 : 1) + " s" : Math.round(ms) + " ms");
+const fmtCount = (n) => (n == null ? "" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e3 ? (n / 1e3).toFixed(n >= 1e4 ? 0 : 1) + "K" : String(n));
+const fmtMs = (ms) => (ms == null ? "—" : ms >= 1000 ? (ms / 1000).toFixed(ms >= 10000 ? 0 : 1) + " s" : ms < 1 ? "<1 ms" : Math.round(ms) + " ms");
 const pctClass = (p) => (p >= 90 ? "bad" : p >= 75 ? "warn" : "");
 const opts = (list, val) => list.map(([v, l]) => '<option value="' + esc(v) + '"' + (String(val) === v ? " selected" : "") + ">" + esc(l) + "</option>").join("");
 function ago(iso) {
@@ -363,19 +376,16 @@ async function readNdjson(res, onObj) {
 }
 function openModal(id) { $(id).classList.add("open"); $("overlay").classList.add("open"); }
 function closeModals() { document.querySelectorAll(".modal.open").forEach((m) => m.classList.remove("open")); $("overlay").classList.remove("open"); }
-function confirmBox(title, text, okLabel) {
+function confirmBox(title, text, okLabel, danger) {
   return new Promise((resolve) => {
-    $("cmTitle").textContent = title; $("cmText").textContent = text; $("cmOk").textContent = okLabel || "OK"; openModal("confirmModal");
+    $("cmTitle").textContent = title; $("cmText").textContent = text; $("cmOk").textContent = okLabel || "OK";
+    $("cmOk").className = "btn " + (danger === false ? "primary" : "danger"); openModal("confirmModal");
     const done = (v) => { closeModals(); $("cmOk").onclick = $("cmCancel").onclick = null; resolve(v); };
     $("cmOk").onclick = () => done(true); $("cmCancel").onclick = () => done(false); setTimeout(() => $("cmCancel").focus(), 0);
   });
 }
 $("overlay").addEventListener("click", closeModals);
 function codeBlock(lang, code) { return '<div class="codeblock" style="margin:0;"><div class="codeblock-head"><span>' + esc(lang) + '</span><button class="btn ghost xs copy-code">Copy</button></div><pre><code>' + esc(code) + "</code></pre></div>"; }
-document.addEventListener("click", (e) => {
-  const cc = e.target.closest(".copy-code"); if (cc) { copyText(cc.closest(".codeblock").querySelector("code").textContent); return; }
-  const c = e.target.closest("[data-copy]"); if (c) copyText(c.dataset.copy);
-});
 
 /* ================= markdown ================= */
 function renderMarkdown(src) {
@@ -435,29 +445,74 @@ function renderMarkdown(src) {
 /* ================= state ================= */
 const S = {
   models: [], loaded: [], version: null, online: null, sys: null,
-  sel: restore("sel", "__server"), tab: restore("tab", "overview"),
+  view: "models", sel: null, tab: restore("tab", "overview"),
   settings: Object.assign({}, DEFAULT_SETTINGS, restore("settings", {})),
   chats: restore("chats", {}), showCache: {}, busy: {},
-  streaming: null, streamingModel: null, pending: [], pullCtrl: null, pinned: true,
+  streaming: null, streamingModel: null, pending: [], pinned: true,
   hist: { cpu: [], ram: [], gpu: {}, vram: {} },
-  log: { lines: [], cursor: null, error: null, filter: restore("logFilter", { level: "all", hidePoll: true, onlyModel: false, q: "", follow: true }) },
+  log: { lines: [], cursor: null, error: null, filter: restore("logFilter", { level: "all", hidePoll: true, onlyModel: false, q: "", follow: true, collapse: true }) },
   reqs: { items: [], after: 0 },
   codeLang: restore("codeLang", "curl"), showSettings: false,
+  list: restore("list", { q: "", filter: "all", sort: "name" }),
+  disc: { source: restore("discSource", "ollama"), q: "", results: null, loading: false, error: null, seq: 0, sel: null, detail: null, dLoading: false, dError: null },
+  downloads: [],
 };
+if (S.log.filter.collapse == null) S.log.filter.collapse = true;
 const info = (n) => S.models.find((m) => m.name === n);
 const capsOf = (n) => (info(n) || {}).capabilities || [];
 const loadedOf = (n) => S.loaded.find((m) => m.name === n || m.model === n);
 const capBadges = (caps) => (caps || []).filter((c) => c !== "completion").map((c) => '<span class="badge ' + esc(c) + '">' + esc(c) + "</span>").join(" ");
 const keepAlive = () => (String(S.settings.keep_alive) === "-1" ? -1 : S.settings.keep_alive);
 function setSetting(k, v) { S.settings[k] = v; store("settings", S.settings); }
+const normName = (n) => { n = String(n || "").toLowerCase(); return n.includes(":") ? n : n + ":latest"; };
+const installedAs = (tag) => S.models.find((m) => normName(m.name) === normName(tag));
+
+/* ================= routing ================= */
+function go(view, name, tab) {
+  const h = view === "model" ? "#/model/" + encodeURIComponent(name) + "/" + (tab || S.tab) : "#/" + view;
+  if (location.hash === h) route(); else location.hash = h;
+}
+function route() {
+  const p = location.hash.replace(/^#\/?/, "").split("/");
+  let view = p[0] || "models";
+  if (view === "model" && p[1]) { S.sel = decodeURIComponent(p[1]); if (["overview", "logs", "api", "chat"].includes(p[2])) { S.tab = p[2]; store("tab", S.tab); } }
+  else if (!["models", "discover", "server"].includes(view)) view = "models";
+  if (view !== S.view || view === "model") { S.showSettings = false; S.pending = []; }
+  S.view = view; renderNav(); render();
+  if (logsVisible()) { refreshLogs(); refreshRequests(); }
+}
+window.addEventListener("hashchange", route);
+function renderNav() { document.querySelectorAll("[data-nav]").forEach((b) => b.classList.toggle("active", b.dataset.nav === S.view || (S.view === "model" && b.dataset.nav === "models"))); }
+document.addEventListener("click", (e) => {
+  const cc = e.target.closest(".copy-code"); if (cc) { copyText(cc.closest(".codeblock").querySelector("code").textContent); return; }
+  const c = e.target.closest("[data-copy]"); if (c) { e.stopPropagation(); copyText(c.dataset.copy); return; }
+  const n = e.target.closest("[data-nav]"); if (n) { e.preventDefault(); go(n.dataset.nav); return; }
+  const t = e.target.closest("[data-tab]"); if (t) { go("model", S.sel, t.dataset.tab); return; }
+  const g = e.target.closest("[data-goto]"); if (g) { e.preventDefault(); go("model", g.dataset.goto, g.dataset.gotoTab || "overview"); return; }
+  const b = e.target.closest("button[data-act]"); if (b) {
+    e.stopPropagation(); const nm = b.dataset.name; const a = b.dataset.act;
+    if (a === "load") loadModel(nm); if (a === "unload") unloadModel(nm); if (a === "delete") deleteModel(nm);
+    if (a === "chat") go("model", nm, "chat"); if (a === "download") startDownload(nm, b.dataset.size ? +b.dataset.size : null);
+    return;
+  }
+  const r = e.target.closest("tr[data-open]"); if (r) go("model", r.dataset.open, "overview");
+});
+function render() {
+  if (S.view === "server") return renderServerView();
+  if (S.view === "discover") return renderDiscover();
+  if (S.view === "model") return renderModelView();
+  return renderModels();
+}
 
 /* ================= polling ================= */
 async function refreshStatus(fresh) {
   try { const d = await api("/api/status" + (fresh ? "?fresh=1" : "")); S.models = d.models || []; S.loaded = d.loaded || []; S.version = d.version; S.online = true; }
   catch (e) { if (S.online !== false) toast("Ollama is not reachable: " + e.message, "bad"); S.online = false; }
-  if (S.sel !== "__server" && S.online && !info(S.sel)) { select("__server"); return; }
-  renderConn(); renderSidebar(); renderHeadState();
-  if (S.sel === "__server") renderServerLoaded(); else if (S.tab === "overview") renderRuntime();
+  renderConn();
+  if (S.view === "model") { if (S.online && !info(S.sel)) { go("models"); return; } renderHeadState(); if (S.tab === "overview") renderRuntime(); }
+  else if (S.view === "models") renderModelRows();
+  else if (S.view === "server") renderServerLoaded();
+  else if (S.view === "discover") renderDiscDetail();
 }
 async function refreshSystem() {
   try { S.sys = await api("/api/system"); } catch (e) { return; }
@@ -467,11 +522,10 @@ async function refreshSystem() {
     S.hist.gpu[g.index] = S.hist.gpu[g.index] || []; S.hist.vram[g.index] = S.hist.vram[g.index] || [];
     push(S.hist.gpu[g.index], g.util_pct || 0); push(S.hist.vram[g.index], g.vram_total_mb ? (g.vram_used_mb / g.vram_total_mb) * 100 : 0);
   });
-  renderResStrip(); if (S.sel === "__server") renderMetrics();
+  renderResStrip(); if (S.view === "server") renderMetrics();
 }
-const logsVisible = () => S.sel === "__server" || S.tab === "logs";
-async function refreshLogs(initial) {
-  if (!logsVisible() && !initial) return;
+const logsVisible = () => S.view === "server" || (S.view === "model" && S.tab === "logs");
+async function refreshLogs() {
   try {
     const d = await api("/api/logs" + (S.log.cursor ? "?cursor=" + encodeURIComponent(S.log.cursor) : "?lines=600"));
     S.log.error = null; if (d.cursor) S.log.cursor = d.cursor;
@@ -487,7 +541,8 @@ async function refreshRequests() {
 function startPolling() {
   setInterval(() => !document.hidden && refreshStatus(), 4000);
   setInterval(() => !document.hidden && refreshSystem(), 2000);
-  setInterval(() => !document.hidden && refreshLogs(), 2000);
+  setInterval(() => !document.hidden && !S.downloads.some(isActive) && refreshDownloads(), 15000);
+  setInterval(() => !document.hidden && logsVisible() && refreshLogs(), 2000);
   setInterval(() => !document.hidden && logsVisible() && refreshRequests(), 2500);
 }
 
@@ -497,9 +552,10 @@ function renderConn() {
   $("connDot").className = "dot " + (ok ? "ok" : ok === false ? "bad" : "");
   $("connText").textContent = ok ? "Ollama v" + (S.version || "?") + " · " + S.loaded.length + " loaded" : ok === false ? "Ollama offline" : "Connecting…";
   $("brandHost").textContent = location.hostname;
+  $("navCount").textContent = S.models.length ? String(S.models.length) : "";
 }
 function chip(lbl, val, pct, title, cls) {
-  return '<div class="res-chip ' + (cls || "") + '" title="' + esc(title || "") + '" data-goto-server><span class="lbl">' + lbl + '</span><span class="val">' + val + "</span>" +
+  return '<div class="res-chip ' + (cls || "") + '" title="' + esc(title || "") + '" data-nav="server"><span class="lbl">' + lbl + '</span><span class="val">' + val + "</span>" +
     (pct != null ? '<div class="bar-wrap"><div class="bar ' + pctClass(pct) + '" style="width:' + pct + '%"></div></div>' : "") + "</div>";
 }
 function renderResStrip() {
@@ -511,69 +567,213 @@ function renderResStrip() {
   });
   const rp = s.ram_total_bytes ? Math.round((s.ram_used_bytes / s.ram_total_bytes) * 100) : 0;
   const dp = s.disk_total_bytes ? Math.round((s.disk_used_bytes / s.disk_total_bytes) * 100) : 0;
-  h += chip("CPU", Math.round(s.cpu_pct || 0) + "%", Math.round(s.cpu_pct || 0), "Load " + (s.load || []).join(" / "));
+  h += chip("CPU", Math.round(s.cpu_pct || 0) + "%", Math.round(s.cpu_pct || 0), "Load " + (s.load || []).join(" / "), "opt");
   h += chip("RAM", fmtBytes(s.ram_used_bytes) + " / " + fmtBytes(s.ram_total_bytes), rp, "", "opt");
-  h += chip("Disk", fmtBytes(s.disk_free_bytes) + " free", dp, fmtBytes(s.disk_used_bytes) + " used of " + fmtBytes(s.disk_total_bytes), "opt");
+  h += chip("Disk", fmtBytes(s.disk_free_bytes) + " free", dp, fmtBytes(s.disk_used_bytes) + " used of " + fmtBytes(s.disk_total_bytes));
   $("resStrip").innerHTML = h;
 }
-$("resStrip").addEventListener("click", (e) => { if (e.target.closest("[data-goto-server]")) select("__server"); });
 
-/* ================= sidebar ================= */
-function renderSidebar() {
-  const q = $("search").value.trim().toLowerCase();
-  const match = (m) => !q || m.name.toLowerCase().includes(q) || ((m.details || {}).family || "").toLowerCase().includes(q);
-  const all = S.models.filter(match).sort((a, b) => a.name.localeCompare(b.name));
-  const loaded = all.filter((m) => loadedOf(m.name)); const rest = all.filter((m) => !loadedOf(m.name));
-  const item = (m) => {
-    const d = m.details || {}; const L = loadedOf(m.name); const busy = S.busy[m.name]; const n = esc(m.name);
-    const act = busy ? '<span class="m-act busy"><span class="spinner"></span></span>' : L ? '<button class="btn xs m-act" data-act="unload" data-name="' + n + '" title="Unload from memory">Eject</button>' : '<button class="btn xs m-act" data-act="load" data-name="' + n + '" title="Load into memory">Load</button>';
-    return '<div class="m-item' + (S.sel === m.name ? " sel" : "") + '" data-sel="' + n + '"><span class="dot ' + (L ? "ok" : "") + '"></span><div style="min-width:0;"><div class="m-name" title="' + n + '">' + n + '</div><div class="m-sub">' +
-      [d.parameter_size, d.quantization_level, fmtBytes(m.size)].filter(Boolean).map(esc).join(" · ") + (L ? " · " + fmtBytes(L.size_vram) + " VRAM" : "") + "</div></div>" + act + "</div>";
-  };
-  $("sideList").innerHTML =
-    '<div class="side-sec"><span>Loaded</span><span>' + loaded.length + "</span></div>" + (loaded.length ? loaded.map(item).join("") : '<div class="m-sub" style="padding:2px 10px 6px;">No model in memory</div>') +
-    '<div class="side-sec"><span>Installed</span><span>' + rest.length + "</span></div>" + (rest.length ? rest.map(item).join("") : '<div class="m-sub" style="padding:2px 10px;">' + (q ? "No match" : S.online === false ? "Ollama offline" : "") + "</div>") +
-    '<div class="m-sub" style="padding:14px 10px 0;">' + S.models.length + " models · " + fmtBytes(S.models.reduce((s, m) => s + (m.size || 0), 0)) + " on disk</div>";
-  $("serverItem").classList.toggle("sel", S.sel === "__server");
+/* ================= models list ================= */
+const FILTERS = [["all", "All"], ["loaded", "Loaded"], ["vision", "Vision"], ["tools", "Tools"], ["thinking", "Thinking"], ["embedding", "Embedding"]];
+function renderModels() {
+  const L = S.list;
+  $("main").innerHTML = '<div class="page-head"><div><div class="page-title">Models</div><div class="detail-state" id="mSummary"></div></div><span class="spacer"></span><button class="btn primary" data-nav="discover">' + ICON_DL + "Find &amp; download models</button></div>" +
+    '<div class="toolbar"><input class="input" id="mSearch" placeholder="Search installed models" value="' + esc(L.q) + '" style="width:280px;" />' +
+    '<div class="chips" id="mFilters">' + FILTERS.map(([k, l]) => '<span class="chip' + (L.filter === k ? " on" : "") + '" data-filter="' + k + '">' + l + "</span>").join("") + "</div><span class=\"spacer\"></span>" +
+    '<label class="muted row" style="font-size:12px;">Sort <select class="select sm" id="mSort">' + opts([["name", "Name"], ["size", "Size"], ["updated", "Recently updated"]], L.sort) + "</select></label></div>" +
+    '<div class="tab-body"><div class="wide"><div class="card" id="mTable"></div></div></div>';
+  const save = () => { store("list", L); renderModelRows(); };
+  $("mSearch").oninput = (e) => { L.q = e.target.value; save(); };
+  $("mSort").onchange = (e) => { L.sort = e.target.value; save(); };
+  $("mFilters").onclick = (e) => { const c = e.target.closest("[data-filter]"); if (!c) return; L.filter = c.dataset.filter; store("list", L); document.querySelectorAll("#mFilters .chip").forEach((x) => x.classList.toggle("on", x === c)); renderModelRows(); };
+  renderModelRows(); setTimeout(() => $("mSearch") && $("mSearch").focus(), 0);
 }
-$("search").addEventListener("input", renderSidebar);
-$("serverItem").addEventListener("click", () => select("__server"));
-$("sideList").addEventListener("click", (e) => {
-  if (e.target.closest("button[data-act]")) return;
-  const it = e.target.closest("[data-sel]"); if (it) select(it.dataset.sel);
+function renderModelRows() {
+  const el = $("mTable"); if (!el) return; const L = S.list; const q = L.q.trim().toLowerCase();
+  let list = S.models.filter((m) => !q || m.name.toLowerCase().includes(q) || ((m.details || {}).family || "").toLowerCase().includes(q));
+  if (L.filter === "loaded") list = list.filter((m) => loadedOf(m.name)); else if (L.filter !== "all") list = list.filter((m) => (m.capabilities || []).includes(L.filter));
+  list.sort(L.sort === "size" ? (a, b) => (b.size || 0) - (a.size || 0) : L.sort === "updated" ? (a, b) => new Date(b.modified_at) - new Date(a.modified_at) : (a, b) => a.name.localeCompare(b.name));
+  const total = S.models.reduce((s, m) => s + (m.size || 0), 0);
+  if ($("mSummary")) $("mSummary").textContent = S.models.length + " installed · " + fmtBytes(total) + " on disk · " + S.loaded.length + " loaded" + (S.sys ? " · " + fmtBytes(S.sys.disk_free_bytes) + " free" : "");
+  if (!list.length) { el.innerHTML = '<div class="empty">' + (S.online === false ? "Ollama is offline." : S.models.length ? "No installed model matches." : '<h3>No models yet</h3>Open <a href="#/discover">Discover</a> to download one.') + "</div>"; return; }
+  el.innerHTML = '<table class="mt"><thead><tr><th style="width:20px;"></th><th>Model</th><th class="hide-md">Params</th><th class="hide-md">Quant</th><th class="num">Size</th><th>Capabilities</th><th>In memory</th><th class="hide-md">Updated</th><th></th></tr></thead><tbody>' +
+    list.map((m) => {
+      const d = m.details || {}; const Ld = loadedOf(m.name); const busy = S.busy[m.name]; const n = esc(m.name);
+      const mem = busy === "load" ? '<span class="spinner"></span> loading' : busy === "unload" ? '<span class="spinner"></span> unloading' : Ld ? '<span class="badge ok">' + fmtBytes(Ld.size_vram) + " VRAM</span> <span class=\"faint\">unloads " + until(Ld.expires_at) + "</span>" : '<span class="faint">—</span>';
+      const act = busy ? "" : Ld ? '<button class="btn sm" data-act="unload" data-name="' + n + '">Eject</button>' : '<button class="btn sm" data-act="load" data-name="' + n + '">Load</button>';
+      return '<tr data-open="' + n + '"><td><span class="dot ' + (Ld ? "ok" : "") + '"></span></td><td><div class="name">' + n + '</div><div class="faint" style="font-size:11.5px;">' + esc(d.family || "") + "</div></td>" +
+        '<td class="hide-md">' + esc(d.parameter_size || "—") + '</td><td class="hide-md mono">' + esc(d.quantization_level || "—") + '</td><td class="num">' + fmtBytes(m.size) + "</td><td>" + (capBadges(m.capabilities) || '<span class="faint">text</span>') + "</td><td>" + mem + '</td><td class="hide-md faint">' + (m.modified_at ? ago(m.modified_at) : "—") + "</td>" +
+        '<td class="acts">' + act + '<button class="btn sm ghost" data-act="chat" data-name="' + n + '">Chat</button><button class="btn sm danger icon" data-act="delete" data-name="' + n + '" title="Delete ' + n + '">' + ICON_TRASH + "</button></td></tr>";
+    }).join("") + "</tbody></table>";
+}
+
+/* ================= discover ================= */
+let discTimer = null;
+function renderDiscover() {
+  const D = S.disc;
+  $("main").innerHTML = '<div class="page-head" style="padding-bottom:14px;"><div><div class="page-title">Discover</div><div class="detail-state">Search the Ollama library or GGUF models on Hugging Face, pick a size and download it to this server.</div></div><span class="spacer"></span><span class="muted" id="discDisk" style="font-size:12.5px;"></span></div><div></div>' +
+    '<div class="disc"><div class="disc-list"><div class="disc-search"><div class="seg" id="discSrc"><button data-src="ollama"' + (D.source === "ollama" ? ' class="on"' : "") + '>Ollama library</button><button data-src="hf"' + (D.source === "hf" ? ' class="on"' : "") + ">Hugging Face GGUF</button></div>" +
+    '<input class="input" id="discQ" placeholder="' + (D.source === "hf" ? "e.g. qwen3 8b, gemma 3, bge-m3" : "e.g. qwen, gemma, embed, ocr") + '" value="' + esc(D.q) + '" />' +
+    '<div class="row" style="flex-wrap:nowrap;"><input class="input sm mono" id="discExact" placeholder="or pull an exact name, e.g. qwen3:8b" style="flex:1;min-width:0;" /><button class="btn sm" id="discExactBtn">' + ICON_DL + "Pull</button></div></div>" +
+    '<div class="disc-results" id="discResults"></div></div><div class="disc-detail" id="discDetail"></div></div>';
+  $("discSrc").onclick = (e) => { const b = e.target.closest("[data-src]"); if (!b || b.dataset.src === D.source) return; D.source = b.dataset.src; store("discSource", D.source); D.results = null; D.sel = null; D.detail = null; renderDiscover(); };
+  $("discQ").oninput = (e) => { D.q = e.target.value; clearTimeout(discTimer); discTimer = setTimeout(discSearch, 450); };
+  $("discQ").onkeydown = (e) => { if (e.key === "Enter") { clearTimeout(discTimer); discSearch(); } };
+  const exact = () => { const v = $("discExact").value.trim(); if (v) { startDownload(v); $("discExact").value = ""; } };
+  $("discExactBtn").onclick = exact; $("discExact").onkeydown = (e) => { if (e.key === "Enter") exact(); };
+  $("discResults").onclick = (e) => { const r = e.target.closest("[data-res]"); if (r) openResult(r.dataset.res); };
+  renderDiscResults(); renderDiscDetail();
+  if (D.results == null && !D.loading) discSearch();
+  setTimeout(() => $("discQ") && $("discQ").focus(), 0);
+}
+async function discSearch() {
+  const D = S.disc; const seq = ++D.seq; D.loading = true; D.error = null; renderDiscResults();
+  try { const r = await api("/api/discover/search?source=" + D.source + "&q=" + encodeURIComponent(D.q.trim())); if (seq !== D.seq) return; D.results = r.results; }
+  catch (e) { if (seq !== D.seq) return; D.error = e.message; D.results = []; }
+  D.loading = false; renderDiscResults();
+}
+function installedOfRepo(name, source) {
+  const pre = (source === "hf" ? "hf.co/" + name : name).toLowerCase() + ":";
+  return S.models.filter((m) => m.name.toLowerCase().startsWith(pre));
+}
+function renderDiscResults() {
+  const el = $("discResults"); if (!el) return; const D = S.disc;
+  if (D.loading && !D.results) { el.innerHTML = '<div class="empty"><span class="spinner"></span></div>'; return; }
+  if (D.error) { el.innerHTML = '<div class="msg-error" style="margin:14px;">' + esc(D.error) + "</div>"; return; }
+  if (!D.results || !D.results.length) { el.innerHTML = '<div class="empty">' + (D.loading ? '<span class="spinner"></span>' : "No models found.") + "</div>"; return; }
+  el.innerHTML = (D.loading ? '<div class="faint" style="padding:6px 16px;font-size:12px;"><span class="spinner" style="width:10px;height:10px;"></span> searching…</div>' : "") +
+    (D.q.trim() ? "" : '<div class="faint" style="padding:8px 16px 0;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;">' + (D.source === "hf" ? "Most downloaded GGUF" : "Popular") + "</div>") +
+    D.results.map((r) => {
+      const inst = installedOfRepo(r.name, D.source).length;
+      const meta = [r.downloads != null ? "↓ " + fmtCount(r.downloads) : "", r.likes != null ? "♥ " + fmtCount(r.likes) : "", r.tag_count ? r.tag_count + " tags" : "", r.updated ? (D.source === "hf" ? ago(r.updated) : "updated " + r.updated) : ""].filter(Boolean).map(esc).join(" · ");
+      return '<div class="result' + (D.sel === r.name ? " sel" : "") + '" data-res="' + esc(r.name) + '"><div class="row" style="flex-wrap:nowrap;"><span class="rn" style="flex:1;">' + esc(r.name) + "</span>" + (inst ? '<span class="badge ok">' + inst + " installed</span>" : "") + "</div>" +
+        (r.description ? '<div class="rd">' + esc(r.description) + "</div>" : "") +
+        '<div class="rm">' + capBadges(r.capabilities) + (r.sizes || []).map((s) => '<span class="badge">' + esc(s) + "</span>").join("") + "<span>" + meta + "</span></div></div>";
+    }).join("");
+}
+async function openResult(name) {
+  const D = S.disc; D.sel = name; D.detail = null; D.dError = null; D.dLoading = true;
+  document.querySelectorAll("#discResults .result").forEach((x) => x.classList.toggle("sel", x.dataset.res === name)); renderDiscDetail();
+  const source = D.source;
+  try { const d = await api("/api/discover/tags?source=" + source + "&name=" + encodeURIComponent(name)); if (D.sel !== name) return; D.detail = Object.assign({ source }, d); }
+  catch (e) { if (D.sel !== name) return; D.dError = e.message; }
+  D.dLoading = false; renderDiscDetail();
+}
+function renderDiscDetail() {
+  if ($("discDisk")) $("discDisk").textContent = S.sys ? fmtBytes(S.sys.disk_free_bytes) + " free on disk" : "";
+  const el = $("discDetail"); if (!el) return; const D = S.disc;
+  if (!D.sel) { el.innerHTML = '<div class="empty" style="padding-top:12vh;"><h3>Pick a model on the left</h3>Its sizes and quantizations appear here with a Download button.<br>Models you already have are marked, with a Delete button.</div>'; return; }
+  const r = (D.results || []).find((x) => x.name === D.sel) || { name: D.sel };
+  const hf = (D.detail ? D.detail.source : D.source) === "hf";
+  const page = hf ? "https://huggingface.co/" + r.name : "https://ollama.com/library/" + r.name;
+  let h = '<div class="pad grid" style="max-width:1000px;"><div><div class="row"><span class="detail-title">' + esc(r.name) + '</span><a class="btn sm ghost" href="' + esc(page) + '" target="_blank" rel="noopener">Open on ' + (hf ? "Hugging Face" : "ollama.com") + " ↗</a></div>" +
+    (r.description ? '<div class="muted" style="margin-top:6px;">' + esc(r.description) + "</div>" : "") +
+    '<div class="row" style="margin-top:8px;">' + capBadges(r.capabilities) + (D.detail && D.detail.vision ? '<span class="badge vision">vision (mmproj)</span>' : "") + (D.detail && D.detail.license ? '<span class="badge">license: ' + esc(D.detail.license) + "</span>" : "") + "</div></div>";
+  if (D.dLoading) h += '<div class="empty"><span class="spinner"></span> Loading versions…</div>';
+  else if (D.dError) h += '<div class="msg-error">' + esc(D.dError) + "</div>";
+  else if (D.detail) {
+    const free = S.sys ? S.sys.disk_free_bytes : null; const tags = D.detail.tags || [];
+    const row = (tag, sizeB, sizeTxt, cols, note, blocked) => {
+      const inst = installedAs(tag); const dl = S.downloads.find((x) => x.name === tag && isActive(x));
+      const tight = sizeB && free != null && sizeB > free - 2e9;
+      let act;
+      if (inst) act = '<span class="badge ok">✓ installed</span> <button class="btn xs" data-goto="' + esc(inst.name) + '">Open</button> <button class="btn xs danger icon" data-act="delete" data-name="' + esc(inst.name) + '" title="Delete">' + ICON_TRASH + "</button>";
+      else if (dl) act = '<span class="muted" style="font-size:12px;"><span class="spinner" style="width:10px;height:10px;"></span> <span data-dl-row="' + esc(tag) + '">' + (dl.state === "queued" ? "queued" : dlPct(dl).toFixed(0) + "%") + "</span></span>";
+      else if (blocked) act = '<span class="faint" style="font-size:12px;">' + esc(blocked) + "</span>";
+      else act = '<button class="btn xs ' + (tight ? "danger" : "primary") + '" data-act="download" data-name="' + esc(tag) + '" data-size="' + (sizeB || "") + '"' + (tight ? ' title="Not enough free disk space"' : "") + ">" + ICON_DL + "Download</button>";
+      return '<tr class="' + (inst ? "inst" : "") + '"><td class="mono" style="font-weight:600;">' + esc(hf ? tag.split(":").pop() : tag.split(":").pop()) + (note ? ' <span class="faint" style="font-weight:400;">' + esc(note) + "</span>" : "") + '</td><td class="num">' + esc(sizeTxt) + "</td>" + cols + '<td style="text-align:right;white-space:nowrap;">' + act + "</td></tr>";
+    };
+    if (hf) {
+      const rec = tags.find((t) => t.quant === "Q4_K_M" && !t.split) || tags.find((t) => /^Q4/.test(t.quant) && !t.split);
+      if (rec && !installedAs(rec.tag)) h += '<div class="card card-pad row"><div style="flex:1;min-width:0;"><b>Recommended: ' + esc(rec.quant) + '</b> <span class="muted">' + fmtBytes(rec.size_bytes) + ' · good balance of size and quality</span></div><button class="btn primary sm" data-act="download" data-name="' + esc(rec.tag) + '" data-size="' + rec.size_bytes + '">' + ICON_DL + "Download " + esc(rec.quant) + "</button></div>";
+      h += '<div class="card"><table class="vt"><thead><tr><th>Quantization</th><th class="num">Size</th><th>Pull name</th><th></th></tr></thead><tbody>' +
+        tags.map((t) => row(t.tag, t.size_bytes, fmtBytes(t.size_bytes), '<td class="mono faint" style="font-size:11.5px;word-break:break-all;">' + esc(t.tag) + ' <button class="btn ghost xs" data-copy="' + esc(t.tag) + '">Copy</button></td>', t.quant === "Q4_K_M" ? "recommended" : "", t.split ? "split file, Ollama cannot pull it" : "")).join("") +
+        "</tbody></table></div><div class=\"faint\" style=\"font-size:12px;\">Q4_K_M is a good balance of size and quality. Q8_0 is closer to the original but twice the size. Below Q4, quality drops noticeably. Size here is the download size; it needs about that much VRAM plus room for the context.</div>";
+    } else {
+      const local = tags.filter((t) => !t.cloud); const cloud = tags.length - local.length;
+      h += '<div class="card"><table class="vt"><thead><tr><th>Tag</th><th class="num">Size</th><th>Context</th><th>Input</th><th>Updated</th><th></th></tr></thead><tbody>' +
+        local.map((t) => row(t.tag, parseSize(t.size), t.size, "<td>" + esc(t.context) + "</td><td>" + esc(t.input) + '</td><td class="faint">' + esc(t.updated) + "</td>", "", t.size === "-" || !parseSize(t.size) ? "cloud only" : "")).join("") +
+        "</tbody></table></div>" + (cloud ? '<div class="faint" style="font-size:12px;">' + cloud + " cloud-only tags are hidden; they run on ollama.com, not on this GPU.</div>" : "") +
+        '<div class="faint" style="font-size:12px;">Size is the download size. A model fits fully on the GPU when its size plus context fits in the ' + (S.sys && S.sys.gpus && S.sys.gpus[0] ? (S.sys.gpus[0].vram_total_mb / 1024).toFixed(0) + " GB of" : "") + " VRAM; larger models spill to CPU and run much slower.</div>";
+    }
+  }
+  el.innerHTML = h + "</div>";
+}
+
+/* ================= downloads (run on the server; the page only watches) ================= */
+const isActive = (d) => d.state === "running" || d.state === "queued";
+const dlPct = (d) => (d.state === "done" ? 100 : d.total ? Math.min(100, (d.completed / d.total) * 100) : 0);
+let dlTimer = null;
+async function startDownload(name, sizeB) {
+  name = String(name).trim(); if (!name) return;
+  if (installedAs(name)) { toast(name + " is already installed.", "warn"); return; }
+  const free = S.sys ? S.sys.disk_free_bytes : null;
+  if (sizeB && free != null && sizeB > free - 2e9 && !(await confirmBox("Not enough free disk space", name + " needs about " + fmtBytes(sizeB) + " and the disk has " + fmtBytes(free) + " free. The download will probably fail. Delete some models first, or start it anyway.", "Download anyway"))) return;
+  try { const r = await api("/api/pulls", { model: name }, "download"); setDownloads(r.items); toast(name + " added to downloads. It keeps going if you close this page.", "ok"); }
+  catch (e) { toast("Could not start " + name + ": " + e.message, "bad"); }
+}
+async function refreshDownloads() { try { setDownloads((await api("/api/pulls")).items); } catch (e) {} }
+function setDownloads(items) {
+  const before = new Map(S.downloads.map((d) => [d.name, d.state]));
+  S.downloads = items;
+  let finished = false;
+  items.forEach((d) => {
+    const was = before.get(d.name);
+    if (was && isActive({ state: was }) && !isActive(d)) {
+      finished = true;
+      if (d.state === "done") toast(d.name + " downloaded", "ok");
+      else if (d.state === "failed") toast("Download of " + d.name + " failed: " + (d.error || "unknown error"), "bad");
+    }
+  });
+  renderDock(); renderDiscRowsLive();
+  if (finished) { refreshStatus(true).then(() => { renderDiscDetail(); renderDiscResults(); }); refreshRequests(); }
+  clearTimeout(dlTimer); if (items.some(isActive)) dlTimer = setTimeout(refreshDownloads, 1000);
+}
+function renderDiscRowsLive() {
+  document.querySelectorAll("[data-dl-row]").forEach((el) => {
+    const d = S.downloads.find((x) => x.name === el.dataset.dlRow);
+    if (d && isActive(d)) el.textContent = d.state === "queued" ? "queued" : dlPct(d).toFixed(0) + "%";
+  });
+}
+function renderDock() {
+  const el = $("dock"); const items = S.downloads;
+  if (!items.length) { el.hidden = true; return; }
+  el.hidden = false; const active = items.filter(isActive).length;
+  el.innerHTML = '<div class="dock-head">' + (active ? '<span class="spinner"></span>' : "") + "Downloads" + (active ? ' <span class="faint">' + active + " active</span>" : "") + '<span class="spacer"></span>' + (items.length > active ? '<button class="btn ghost xs" id="dockClear">Clear finished</button>' : "") + '<span class="faint" style="font-size:11px;" title="Collapse or expand">' + (el.classList.contains("min") ? "▴" : "▾") + "</span></div>" +
+    items.slice(-6).reverse().map((d) => {
+      const st = d.state; const n = esc(d.name); const inst = installedAs(d.name);
+      const right = isActive(d) ? '<button class="btn xs danger" data-dl-cancel="' + n + '">Cancel</button>' : st === "done" ? (inst ? '<button class="btn xs" data-goto="' + esc(inst.name) + '">Open</button>' : "") : '<button class="btn xs" data-dl-retry="' + n + '">Retry</button>';
+      const msg = st === "queued" ? "waiting for the current download" : st === "failed" ? d.error || "failed" : st === "cancelled" ? "cancelled · downloaded parts are kept, Retry resumes" : st === "done" ? "done" : String(d.status || "").replace(/^pulling [0-9a-f]{12,}.*/, "downloading");
+      const nums = st === "running" && d.total ? fmtBytes(d.completed) + " / " + fmtBytes(d.total) + (d.speed > 0 && d.completed < d.total ? " · " + fmtBytes(d.speed) + "/s" : "") : "";
+      return '<div class="dock-item"><div class="row" style="flex-wrap:nowrap;"><span class="dn" title="' + n + '">' + n + "</span>" + right + "</div>" +
+        (st === "running" || st === "done" ? '<div class="bar-wrap"><div class="bar ' + (st === "done" ? "" : "accent") + '" style="width:' + dlPct(d).toFixed(1) + '%"></div></div>' : "") +
+        '<div class="row muted" style="justify-content:space-between;flex-wrap:nowrap;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + (st === "failed" ? "color:var(--bad);" : "") + '" title="' + esc(msg) + '">' + esc(msg) + '</span><span class="mono" style="font-size:11px;white-space:nowrap;">' + esc(nums) + "</span></div></div>";
+    }).join("");
+}
+$("dock").addEventListener("click", async (e) => {
+  if (!e.target.closest("button") && e.target.closest(".dock-head")) { $("dock").classList.toggle("min"); renderDock(); return; }
+  if (e.target.closest("#dockClear")) { try { setDownloads((await api("/api/pulls/clear", {})).items); } catch (x) {} return; }
+  const c = e.target.closest("[data-dl-cancel]"); if (c) { try { setDownloads((await api("/api/pulls/cancel", { model: c.dataset.dlCancel })).items); } catch (x) { toast(x.message, "bad"); } return; }
+  const r = e.target.closest("[data-dl-retry]"); if (r) startDownload(r.dataset.dlRetry);
 });
 
-/* ================= selection & detail ================= */
-function select(name, tab) {
-  S.sel = name; store("sel", name); if (tab) { S.tab = tab; store("tab", tab); }
-  S.showSettings = false; S.pending = []; renderSidebar(); renderMain();
-  if (logsVisible()) { refreshLogs(); refreshRequests(); }
-}
-function setTab(t) { S.tab = t; store("tab", t); renderMain(); if (logsVisible()) { refreshLogs(); refreshRequests(); } }
-function renderMain() {
-  if (S.sel === "__server") return renderServerView();
+/* ================= model detail ================= */
+function renderModelView() {
   const name = S.sel; const m = info(name);
-  if (!m) { $("main").innerHTML = '<div></div><div></div><div class="empty"><h3>Select a model</h3>Pick one on the left, or open Server.</div>'; return; }
+  if (!m) { $("main").innerHTML = '<div></div><div></div><div class="empty">' + (S.online === null ? '<span class="spinner"></span>' : '<h3>' + esc(name) + ' is not installed</h3><a href="#/models">Back to models</a>') + "</div>"; return; }
   const n = esc(name);
   $("main").innerHTML =
-    '<div class="detail-head"><div style="min-width:0;flex:1;"><div class="detail-title">' + n + '</div><div class="detail-state" id="headState"></div></div>' +
+    '<div class="page-head"><div style="min-width:0;flex:1;"><a href="#/models" class="muted" style="font-size:12.5px;text-decoration:none;">← Models</a><div class="detail-title">' + n + '</div><div class="detail-state" id="headState"></div></div>' +
     '<div class="load-box"><label>Context<select class="select sm" id="ldCtx">' + opts(CTX_OPTS, S.settings.num_ctx) + '</select></label><label>Keep loaded<select class="select sm" id="ldKeep">' + opts(KEEP_OPTS, String(S.settings.keep_alive)) + "</select></label>" +
-    '<span id="headBtns" class="row"></span><button class="btn sm ghost" data-copy="' + n + '" title="Copy model name">Copy name</button><button class="btn sm danger" data-act="delete" data-name="' + n + '">Delete</button></div></div>' +
+    '<span id="headBtns" class="row"></span><button class="btn sm ghost" data-copy="' + n + '" title="Copy model name">Copy name</button><button class="btn sm danger" data-act="delete" data-name="' + n + '">' + ICON_TRASH + "Delete</button></div></div>" +
     '<nav class="tabs">' + [["overview", "Overview"], ["logs", "Logs"], ["api", "API & Docs"], ["chat", "Chat"]].map(([k, l]) => '<button class="tab' + (S.tab === k ? " active" : "") + '" data-tab="' + k + '">' + l + (k === "logs" ? ' <span class="cnt" id="reqCnt"></span>' : "") + "</button>").join("") + "</nav>" +
     '<div class="tab-body" id="tabBody"></div>';
   $("ldCtx").onchange = (e) => { setSetting("num_ctx", e.target.value); renderComposerInfo(); };
   $("ldKeep").onchange = (e) => setSetting("keep_alive", e.target.value);
   renderHeadState(); renderTab(); updateReqCount();
 }
-document.addEventListener("click", (e) => {
-  const t = e.target.closest("[data-tab]"); if (t) { setTab(t.dataset.tab); return; }
-  const b = e.target.closest("button[data-act][data-name]"); if (!b) return;
-  const n = b.dataset.name; const a = b.dataset.act;
-  if (a === "load") loadModel(n); if (a === "unload") unloadModel(n); if (a === "delete") deleteModel(n);
-  if (a === "chat") select(n, "chat");
-});
 function renderHeadState() {
-  if (S.sel === "__server" || !$("headState")) return;
+  if (S.view !== "model" || !$("headState")) return;
   const name = S.sel; const m = info(name); if (!m) return; const d = m.details || {}; const L = loadedOf(name); const busy = S.busy[name];
   let st;
   if (busy === "load") st = '<span class="spinner"></span> Loading into memory…';
@@ -590,25 +790,26 @@ function renderTab() {
   if (S.tab === "chat") return renderChatTab(body);
   S.tab = "overview"; return renderOverview(body);
 }
+function afterChange() { renderHeadState(); renderModelRows(); renderServerLoaded(); }
 
 /* ---------- actions ---------- */
 async function loadModel(name) {
-  S.busy[name] = "load"; renderSidebar(); renderHeadState();
+  S.busy[name] = "load"; afterChange();
   const body = { model: name, keep_alive: keepAlive() }; if (S.settings.num_ctx) body.num_ctx = parseInt(S.settings.num_ctx, 10);
   try { const r = await api("/api/load", body); toast(name + " loaded in " + fmtMs(r.load_duration_ms), "ok"); }
   catch (e) { toast("Could not load " + name + ": " + e.message, "bad"); }
-  delete S.busy[name]; await refreshStatus(); refreshRequests();
+  delete S.busy[name]; await refreshStatus(); afterChange(); refreshRequests();
 }
 async function unloadModel(name) {
-  S.busy[name] = "unload"; renderSidebar(); renderHeadState();
+  S.busy[name] = "unload"; afterChange();
   try { await api("/api/unload", { model: name }); toast(name + " unloaded", "ok"); } catch (e) { toast("Could not unload " + name + ": " + e.message, "bad"); }
-  delete S.busy[name]; await refreshStatus(); refreshRequests();
+  delete S.busy[name]; await refreshStatus(); afterChange(); refreshRequests();
 }
 async function deleteModel(name) {
-  if (!(await confirmBox("Delete " + name + "?", "This removes the model files (" + fmtBytes((info(name) || {}).size) + ") from the server. You can download it again later.", "Delete"))) return;
-  try { await api("/api/delete", { model: name }); toast(name + " deleted", "ok"); delete S.chats[name]; saveChats(); if (S.sel === name) select("__server"); }
+  if (!(await confirmBox("Delete " + name + "?", "This removes " + fmtBytes((info(name) || {}).size) + " of model files from the server" + (loadedOf(name) ? " and unloads it from memory" : "") + ". You can download it again later.", "Delete"))) return;
+  try { await api("/api/delete", { model: name }); toast(name + " deleted", "ok"); delete S.chats[name]; saveChats(); }
   catch (e) { toast("Could not delete " + name + ": " + e.message, "bad"); }
-  refreshStatus(true);
+  await refreshStatus(true); if (S.view === "model" && S.sel === name) go("models"); renderDiscDetail(); renderDiscResults();
 }
 
 /* ---------- overview ---------- */
@@ -643,14 +844,14 @@ function renderRuntime() {
 /* ================= logs ================= */
 function parseLog(l) {
   const m = l.msg || ""; const g = /^\[GIN\]\s+(\S+\s+-\s+\S+)\s+\|\s+(\d+)\s+\|\s+(\S+)\s+\|\s+(\S+)\s+\|\s+(\w+)\s+"([^"]+)"/.exec(m);
-  if (g) { const code = +g[2]; return { t: l.t, level: code >= 500 ? "ERROR" : code >= 400 ? "WARN" : "HTTP", http: { code, lat: g[3], ip: g[4], method: g[5], path: g[6] }, raw: m }; }
+  if (g) { const code = +g[2]; return { t: l.t, level: code >= 500 ? "ERROR" : code >= 400 ? "WARN" : "HTTP", http: { code, lat: g[3], ip: g[4], method: g[5], path: g[6] }, raw: m, key: "http" + g[5] + g[6] + code }; }
   const lv = /\blevel=(\w+)/.exec(m);
   let level = lv ? lv[1].toUpperCase() : "RUNNER";
   if (level === "WARNING") level = "WARN";
   let text = m.replace(/^time=\S+\s+level=\w+\s+/, ""); let kvs = "";
   const msg = /msg="((?:[^"\\]|\\.)*)"/.exec(text);
   if (msg) { kvs = text.replace(msg[0], "").replace(/\s+/g, " ").trim(); text = msg[1].replace(/\\"/g, '"'); }
-  return { t: l.t, level, text, kvs, raw: m };
+  return { t: l.t, level, text, kvs, raw: m, key: level + text + kvs };
 }
 const POLL_PATHS = ["/api/tags", "/api/ps", "/api/version", "/api/show"];
 const modelKey = (n) => (n || "").replace(/:latest$/, "").toLowerCase();
@@ -668,8 +869,9 @@ function logPanelHtml(forModel) {
   return '<div class="card"><div class="log-tools"><b style="font-size:13px;">Ollama server log</b><span class="faint" style="font-size:12px;">live · journalctl -u ollama</span><span class="spacer"></span>' +
     '<select class="select sm" id="lfLevel">' + opts([["all", "All levels"], ["warn", "Warnings + errors"], ["error", "Errors only"], ["http", "HTTP requests"]], f.level) + "</select>" +
     '<input class="input sm" id="lfQ" placeholder="Search log" value="' + esc(f.q) + '" style="width:170px;" />' +
-    (forModel ? '<label title="Ollama names the model only on some lines (load, errors). Lines that name it are highlighted either way."><input type="checkbox" id="lfOnly"' + (f.onlyModel ? " checked" : "") + "> Only lines naming this model</label>" : "") +
+    (forModel ? '<label title="Ollama names the model only on some lines (load, errors). Lines that name it are highlighted either way."><input type="checkbox" id="lfOnly"' + (f.onlyModel ? " checked" : "") + "> Only this model</label>" : "") +
     '<label title="Hide this panel\'s own status polling: GET /api/tags, /api/ps, /api/version and /api/show from localhost"><input type="checkbox" id="lfPoll"' + (f.hidePoll ? " checked" : "") + "> Hide polling</label>" +
+    '<label title="Show a warning that repeats many times once, with a count"><input type="checkbox" id="lfCollapse"' + (f.collapse ? " checked" : "") + "> Group repeats</label>" +
     '<label><input type="checkbox" id="lfFollow"' + (f.follow ? " checked" : "") + '> Follow</label><button class="btn xs" id="lfCopy">Copy</button></div><div class="log-view" id="logView"><div class="empty"><span class="spinner"></span></div></div></div>';
 }
 function bindLogTools() {
@@ -678,22 +880,30 @@ function bindLogTools() {
   $("lfQ").oninput = (e) => { f.q = e.target.value; save(); };
   if ($("lfOnly")) $("lfOnly").onchange = (e) => { f.onlyModel = e.target.checked; save(); };
   $("lfPoll").onchange = (e) => { f.hidePoll = e.target.checked; save(); };
+  $("lfCollapse").onchange = (e) => { f.collapse = e.target.checked; save(); };
   $("lfFollow").onchange = (e) => { f.follow = e.target.checked; save(); };
-  $("lfCopy").onclick = () => copyText(visibleLog().map((l) => hhmmss(l.t) + " " + l.raw).join("\n"));
+  $("lfCopy").onclick = () => copyText(S.log.lines.filter((l) => logPass(l, S.log.filter, S.view === "model" ? modelKey(S.sel) : null)).slice(-800).map((l) => hhmmss(l.t) + " " + l.raw).join("\n"));
 }
-function visibleLog() { const mk = S.sel === "__server" ? null : modelKey(S.sel); return S.log.lines.filter((l) => logPass(l, S.log.filter, mk)).slice(-800); }
+function visibleLog() {
+  const mk = S.view === "model" ? modelKey(S.sel) : null;
+  const rows = S.log.lines.filter((l) => logPass(l, S.log.filter, mk));
+  if (!S.log.filter.collapse) return rows.slice(-800).map((l) => ({ l, n: 1, first: l.t }));
+  const byKey = new Map();
+  rows.forEach((l) => { const g = byKey.get(l.key); if (g && l.level !== "RUNNER") { g.n++; g.l = l; } else byKey.set(l.level === "RUNNER" ? Symbol() : l.key, { l, n: 1, first: l.t }); });
+  return [...byKey.values()].sort((a, b) => a.l.t - b.l.t).slice(-800);
+}
 function renderLogs(force) {
   const view = $("logView"); if (!view) return;
   if (S.log.error) { view.innerHTML = '<div class="msg-error" style="margin:12px;">' + esc(S.log.error) + "</div>"; return; }
   const atBottom = view.scrollHeight - view.scrollTop - view.clientHeight < 40;
-  const mk = S.sel === "__server" ? null : modelKey(S.sel); const q = S.log.filter.q.trim();
+  const mk = S.view === "model" ? modelKey(S.sel) : null; const q = S.log.filter.q.trim();
   const words = [mk, q].filter(Boolean).map((w) => esc(w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const re = words.length ? new RegExp("(" + words.join("|") + ")", "gi") : null;
   const hl = (s) => (re ? esc(s).replace(re, "<mark>$1</mark>") : esc(s));
   const rows = visibleLog();
-  view.innerHTML = rows.length ? rows.map((l) => {
+  view.innerHTML = rows.length ? rows.map(({ l, n, first }) => {
     const msg = l.http ? '<span class="m">' + esc(l.http.method) + " " + hl(l.http.path) + '</span> <span class="kvs">' + l.http.code + " · " + esc(l.http.lat) + " · " + esc(l.http.ip) + "</span>" : '<span class="m">' + hl(l.text) + "</span>" + (l.kvs ? ' <span class="kvs">' + hl(l.kvs) + "</span>" : "");
-    return '<div class="log-line ' + l.level + '"><span class="t">' + hhmmss(l.t) + '</span><span class="lv lv-' + l.level + '">' + l.level + "</span><span>" + msg + "</span></div>";
+    return '<div class="log-line ' + l.level + '"><span class="t">' + hhmmss(l.t) + '</span><span class="lv lv-' + l.level + '">' + l.level + "</span><span>" + msg + (n > 1 ? ' <span class="rep">×' + n + " since " + hhmmss(first) + "</span>" : "") + "</span></div>";
   }).join("") : '<div class="empty">' + (S.log.lines.length ? "No log lines match the filter." : "Waiting for log lines…") + "</div>";
   if (S.log.filter.follow && (atBottom || force)) view.scrollTop = view.scrollHeight;
 }
@@ -703,17 +913,16 @@ function reqTableHtml(forModel) {
 function updateReqCount() { if ($("reqCnt")) { const c = S.reqs.items.filter((r) => r.model === S.sel).length; $("reqCnt").textContent = c ? String(c) : ""; } }
 function renderRequests() {
   updateReqCount();
-  const el = $("reqView"); if (!el) return; const forModel = S.sel === "__server" ? null : S.sel;
+  const el = $("reqView"); if (!el) return; const forModel = S.view === "model" ? S.sel : null;
   const items = S.reqs.items.filter((r) => !forModel || r.model === forModel).slice(-300).reverse();
   if (!items.length) { el.innerHTML = '<div class="empty" style="padding:24px;">No requests yet. Load the model, chat with it, or use Try it on the API tab.</div>'; return; }
   const st = (r) => r.status === "ok" ? '<span class="badge ok">ok</span>' : r.status === "cancelled" ? '<span class="badge warn">stopped</span>' : '<span class="badge bad">error</span>';
   el.innerHTML = "<table><thead><tr><th>Time</th>" + (forModel ? "" : "<th>Model</th>") + '<th>Action</th><th>From</th><th>Status</th><th class="num">Prompt tok</th><th class="num">Output tok</th><th class="num">Speed</th><th class="num">Load</th><th class="num">Total</th></tr></thead><tbody>' +
     items.map((r) => "<tr><td class='mono' style='white-space:nowrap'>" + new Date(r.time * 1000).toLocaleString([], { hour12: false, month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" }) + "</td>" +
-      (forModel ? "" : "<td class='mono'>" + (r.model ? '<a href="#" data-goto="' + esc(r.model) + '">' + esc(r.model) + "</a>" : "—") + "</td>") +
+      (forModel ? "" : "<td class='mono'>" + (r.model ? (info(r.model) ? '<a href="#" data-goto="' + esc(r.model) + '" data-goto-tab="logs">' + esc(r.model) + "</a>" : esc(r.model)) : "—") + "</td>") +
       "<td class='mono'>" + esc(r.endpoint) + "</td><td>" + esc(r.source) + ' <span class="faint">' + esc(r.client) + "</span></td><td>" + st(r) + (r.error ? '<div class="faint" style="font-size:11.5px;max-width:320px;">' + esc(String(r.error).slice(0, 160)) + "</div>" : "") + "</td>" +
       "<td class='num'>" + fmtNum(r.prompt_tokens) + "</td><td class='num'>" + fmtNum(r.eval_tokens) + "</td><td class='num'>" + (r.tps ? r.tps.toFixed(1) + " tok/s" : "—") + "</td><td class='num'>" + (r.load_ms ? fmtMs(r.load_ms) : "—") + "</td><td class='num'>" + fmtMs(r.total_ms) + "</td></tr>").join("") + "</tbody></table>";
 }
-document.addEventListener("click", (e) => { const a = e.target.closest("[data-goto]"); if (a) { e.preventDefault(); select(a.dataset.goto, "logs"); } });
 function renderLogsTab(body) {
   body.innerHTML = '<div class="pad grid" style="max-width:none;">' + reqTableHtml(true) + logPanelHtml(true) + "</div>";
   bindLogTools(); renderRequests(); renderLogs(true);
@@ -721,8 +930,8 @@ function renderLogsTab(body) {
 
 /* ================= server view ================= */
 function renderServerView() {
-  $("main").innerHTML = '<div class="detail-head"><div style="flex:1;"><div class="detail-title" style="font-family:inherit;">Server</div><div class="detail-state">' + esc(location.hostname) + " · Ollama API at <span class='mono'>" + esc(OLLAMA_PUBLIC) + "</span> · resources refresh every 2 s</div></div></div><div></div>" +
-    '<div class="tab-body"><div class="pad grid" style="max-width:none;"><div class="metric-grid" id="metrics"></div><div class="card"><div class="log-tools"><b style="font-size:13px;">Loaded models</b></div><div id="srvLoaded"></div></div>' + reqTableHtml(false) + logPanelHtml(false) + "</div></div>";
+  $("main").innerHTML = '<div class="page-head"><div style="flex:1;"><div class="page-title">Server</div><div class="detail-state">' + esc(location.hostname) + " · Ollama API at <span class='mono'>" + esc(OLLAMA_PUBLIC) + "</span> · resources refresh every 2 s</div></div></div><div></div>" +
+    '<div class="tab-body"><div class="pad grid" style="max-width:none;padding-top:0;"><div class="metric-grid" id="metrics"></div><div class="card"><div class="log-tools"><b style="font-size:13px;">Loaded models</b></div><div id="srvLoaded"></div></div>' + reqTableHtml(false) + logPanelHtml(false) + "</div></div>";
   renderMetrics(); renderServerLoaded(); bindLogTools(); renderRequests(); renderLogs(true);
 }
 function spark(arr, color) {
@@ -752,7 +961,7 @@ function renderMetrics() {
 }
 function renderServerLoaded() {
   const el = $("srvLoaded"); if (!el) return;
-  if (!S.loaded.length) { el.innerHTML = '<div class="empty" style="padding:20px;">No model in memory. Pick one on the left and press Load.</div>'; return; }
+  if (!S.loaded.length) { el.innerHTML = '<div class="empty" style="padding:20px;">No model in memory. Open <a href="#/models">Models</a> and press Load.</div>'; return; }
   el.innerHTML = '<table><thead><tr><th>Model</th><th>VRAM / size</th><th>On GPU</th><th>Context</th><th>Unloads</th><th></th></tr></thead><tbody>' + S.loaded.map((L) => {
     const pct = L.size ? Math.round(((L.size_vram || 0) / L.size) * 100) : 0;
     return '<tr><td class="mono"><a href="#" data-goto="' + esc(L.name) + '">' + esc(L.name) + "</a></td><td class='mono'>" + fmtBytes(L.size_vram) + " / " + fmtBytes(L.size) + "</td><td>" + pct + "%</td><td class='mono'>" + fmtNum(L.context_length) + "</td><td>" + until(L.expires_at) + '</td><td style="text-align:right;"><button class="btn xs" data-act="unload" data-name="' + esc(L.name) + '">Eject</button></td></tr>';
@@ -820,7 +1029,7 @@ function renderApiTab(body) {
     '<div class="card card-pad"><div class="card-title">Connect to ' + esc(model) + '</div><dl class="kv" style="grid-template-columns:auto 1fr auto;align-items:center;">' +
     conn.map((r) => "<dt>" + r[0] + '</dt><dd style="text-align:left;">' + esc(r[1]) + "</dd><dd>" + (r[2] ? '<button class="btn xs" data-copy="' + esc(r[1]) + '">Copy</button>' : "") + "</dd>").join("") +
     '</dl><div class="faint" style="font-size:12px;margin-top:12px;">Anyone who can reach port 11434 can use and manage this Ollama server without a key. The first request after the model unloads waits for it to load.</div></div>' +
-    '<div class="row"><div class="doc-nav">' + eps.map((e) => '<a class="chip" href="#ep-' + e.id + '">' + esc(e.title) + "</a>").join("") + '<a class="chip" href="#playground">Try it</a></div><span class="spacer"></span><label class="muted row" style="font-size:12px;">Code examples in <select class="select sm" id="codeLang">' + opts(["curl", "python", "python (openai)", "javascript", "php"].map((x) => [x, x]), S.codeLang) + "</select></label></div>" +
+    '<div class="row"><div class="doc-nav">' + eps.map((e) => '<a class="chip" href="#ep-' + e.id + '">' + esc(e.title) + "</a>").join("") + '<a class="chip" href="#playground">Try it</a></div><span class="spacer"></span><label class="muted row" style="font-size:12px;">Code examples in <select class="select sm" id="codeLang" style="min-width:150px;">' + opts(["curl", "python", "python (openai)", "javascript", "php"].map((x) => [x, x]), S.codeLang) + "</select></label></div>" +
     groups.map((g) => '<div class="card-title" style="margin:8px 0 0;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);">' + esc(g) + "</div>" + eps.filter((e) => e.group === g).map((e) => epCard(e, model)).join("")).join("") +
     '<div class="card" id="playground" style="scroll-margin-top:12px;"><div class="ep-head"><b>Try it</b><span class="muted" style="font-size:12px;">Sends a real request to Ollama through the panel and shows the raw response. Recorded on the Logs tab.</span></div><div class="ep-body">' +
     '<div class="row" style="flex-wrap:nowrap;"><select class="select sm" id="tiMethod">' + opts([["POST", "POST"], ["GET", "GET"], ["DELETE", "DELETE"]], "POST") + '</select><input class="input sm mono" id="tiPath" style="flex:1;" /><button class="btn primary sm" id="tiSend">Send</button></div>' +
@@ -964,7 +1173,7 @@ let rafPending = false;
 function liveUpdate(model, idx) {
   if (rafPending) return; rafPending = true;
   requestAnimationFrame(() => {
-    rafPending = false; if (S.sel !== model) return;
+    rafPending = false; if (S.sel !== model || S.view !== "model") return;
     const el = document.querySelector('.msg[data-idx="' + idx + '"] .bubble'); if (!el) return;
     el.innerHTML = bodyHtml(chatOf(model)[idx], true);
     const sc = $("chatScroll"); if (sc && S.pinned) sc.scrollTop = sc.scrollHeight;
@@ -1003,55 +1212,17 @@ async function sendChat(regen) {
   const wall = performance.now() - t0;
   asst.stats = final ? { tokens: final.eval_count, prompt: final.prompt_eval_count, tps: final.eval_duration ? final.eval_count / (final.eval_duration / 1e9) : null, total: final.total_duration ? final.total_duration / 1e6 : wall, load: final.load_duration ? final.load_duration / 1e6 : null, ttft: tFirst != null ? tFirst - t0 : null } : null;
   S.streaming = null; S.streamingModel = null; saveChats();
-  if (S.sel === model && S.tab === "chat") { setComposerBusy(false); renderChat(); }
+  if (S.view === "model" && S.sel === model && S.tab === "chat") { setComposerBusy(false); renderChat(); }
   refreshStatus(); refreshRequests();
 }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (S.streaming) S.streaming.abort(); closeModals(); } });
 
-/* ================= download ================= */
-function openDownload() {
-  $("dlChips").innerHTML = POPULAR.map((p) => '<span class="chip" data-pick="' + esc(p) + '">' + esc(p) + (S.models.some((m) => m.name === p || m.name === p + ":latest") ? " ✓" : "") + "</span>").join("");
-  $("dlDisk").textContent = S.sys ? fmtBytes(S.sys.disk_free_bytes) + " free on disk" : "";
-  openModal("dlModal"); setTimeout(() => $("dlInput").focus(), 0);
-}
-$("btnDownload").onclick = openDownload;
-$("dlCancel").onclick = closeModals;
-$("dlChips").onclick = (e) => { const c = e.target.closest("[data-pick]"); if (c) { $("dlInput").value = c.dataset.pick; $("dlInput").focus(); } };
-$("dlStart").onclick = () => { const n = $("dlInput").value.trim(); if (!n) return; if (S.pullCtrl) { toast("A download is already running.", "warn"); return; } closeModals(); $("dlInput").value = ""; pullModel(n); };
-$("dlInput").onkeydown = (e) => { if (e.key === "Enter") $("dlStart").click(); };
-async function pullModel(name) {
-  const ctrl = new AbortController(); S.pullCtrl = ctrl; const layers = {}; let lastT = performance.now(), lastB = 0, speed = 0, ok = false;
-  $("pullMini").hidden = false; $("pullName").textContent = name; $("pullStatus").textContent = "starting…"; $("pullNums").textContent = ""; $("pullBar").style.width = "0%"; $("pullSpin").hidden = false; $("btnPullCancel").hidden = false;
-  try {
-    const res = await fetch("/api/stream/pull", { method: "POST", headers: { "Content-Type": "application/json", "X-Panel-Source": "download" }, body: JSON.stringify({ model: name }), signal: ctrl.signal });
-    if (!res.ok) throw new Error(await errDetail(res));
-    await readNdjson(res, (o) => {
-      if (o.error) throw new Error(o.error);
-      if (o.digest && o.total) layers[o.digest] = { total: o.total, completed: o.completed || 0 };
-      const tot = Object.values(layers).reduce((s, l) => s + l.total, 0), done = Object.values(layers).reduce((s, l) => s + l.completed, 0);
-      const now = performance.now(); if (now - lastT > 1000) { speed = (done - lastB) / ((now - lastT) / 1000); lastT = now; lastB = done; }
-      $("pullStatus").textContent = (o.status || "").replace(/^pulling [0-9a-f]{12,}.*/, "downloading");
-      if (tot) { $("pullBar").style.width = Math.min(100, (done / tot) * 100).toFixed(1) + "%"; $("pullNums").textContent = fmtBytes(done) + " / " + fmtBytes(tot) + (speed > 0 && done < tot ? " · " + fmtBytes(speed) + "/s" : ""); }
-      if (o.status === "success") ok = true;
-    });
-    if (ok) { $("pullStatus").textContent = "done"; $("pullBar").style.width = "100%"; toast(name + " downloaded", "ok"); }
-  } catch (e) {
-    $("pullStatus").textContent = e.name === "AbortError" ? "cancelled" : "failed: " + e.message;
-    toast(e.name === "AbortError" ? "Download cancelled. Starting it again resumes where it stopped." : "Download failed: " + e.message, e.name === "AbortError" ? "warn" : "bad");
-  }
-  S.pullCtrl = null; $("pullSpin").hidden = true; $("btnPullCancel").hidden = true;
-  setTimeout(() => { if (!S.pullCtrl) $("pullMini").hidden = true; }, ok ? 4000 : 12000);
-  await refreshStatus(true); refreshRequests();
-  if (ok) { const m = S.models.find((x) => x.name === name || x.name === name + ":latest"); if (m) select(m.name, "overview"); }
-}
-$("btnPullCancel").onclick = () => S.pullCtrl && S.pullCtrl.abort();
-
 /* ================= boot ================= */
 (async function boot() {
-  renderConn();
+  renderConn(); route();
   await Promise.all([refreshStatus(), refreshSystem()]);
-  if (S.sel !== "__server" && !info(S.sel)) S.sel = "__server";
-  renderSidebar(); renderMain(); refreshLogs(true); refreshRequests(); startPolling();
+  if (S.view === "model") render(); else if (S.view === "models") renderModelRows();
+  refreshRequests(); refreshDownloads(); startPolling();
 })();
 </script>
 </body>
