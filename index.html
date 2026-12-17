@@ -19,6 +19,7 @@
   --code-bg: #0a0c10; --hover: rgba(255,255,255,.03); --border-hover: #414a5d; --accent-hover: #6c5cf5;
   --spin-track: rgba(255,255,255,.2); --overlay: rgba(5,6,10,.62); --shadow: rgba(0,0,0,.45);
   --t-vision: #93c5fd; --t-tools: #fcd34d; --t-thinking: #b4abff; --t-embedding: #6ee7b7; --t-audio: #f9a8d4; --t-toggle: #c4bcff; --t-logerr: #fecaca;
+  --loaded-bg: rgba(52,211,153,.11); --loaded-hover: rgba(52,211,153,.16);
   color-scheme: dark;
 }
 :root[data-theme="light"] {
@@ -30,6 +31,7 @@
   --code-bg: #f7f8fa; --hover: rgba(15,23,42,.035); --border-hover: #b9c0cd; --accent-hover: #5a47ea;
   --spin-track: rgba(15,23,42,.15); --overlay: rgba(15,23,42,.35); --shadow: rgba(15,23,42,.16);
   --t-vision: #1d4ed8; --t-tools: #92400e; --t-thinking: #5b47e0; --t-embedding: #047857; --t-audio: #be185d; --t-toggle: #5b47e0; --t-logerr: #b91c1c;
+  --loaded-bg: rgba(5,150,105,.07); --loaded-hover: rgba(5,150,105,.12);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -150,6 +152,9 @@ details.box pre { margin: 0; padding: 12px; border-top: 1px solid var(--border);
 .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 0 24px 14px; }
 .mt tbody tr { cursor: pointer; }
 .mt tbody tr:hover td { background: var(--hover); }
+.mt tbody tr.loaded td { background: var(--loaded-bg); }
+.mt tbody tr.loaded:hover td { background: var(--loaded-hover); }
+.mt tbody tr.loaded td:first-child { box-shadow: inset 3px 0 0 var(--ok); }
 .mt td { vertical-align: middle; padding: 10px; }
 .mt .name { font-family: var(--mono); font-weight: 600; font-size: 13px; }
 .mt .acts { white-space: nowrap; text-align: right; }
@@ -663,7 +668,7 @@ function renderModelRows() {
       const d = m.details || {}; const Ld = loadedOf(m.name); const busy = S.busy[m.name]; const n = esc(m.name);
       const mem = busy === "load" ? '<span class="spinner"></span> loading' : busy === "unload" ? '<span class="spinner"></span> unloading' : Ld ? '<span class="badge ok">' + fmtBytes(Ld.size_vram) + " VRAM</span> <span class=\"faint\">unloads " + until(Ld.expires_at) + "</span>" : '<span class="faint">—</span>';
       const act = busy ? "" : Ld ? '<button class="btn sm" data-act="unload" data-name="' + n + '">Eject</button>' : '<button class="btn sm" data-act="load" data-name="' + n + '">Load</button>';
-      return '<tr data-open="' + n + '"><td><span class="dot ' + (Ld ? "ok" : "") + '"></span></td><td><div class="name">' + n + '</div><div class="faint" style="font-size:11.5px;">' + esc(d.family || "") + "</div></td>" +
+      return '<tr data-open="' + n + '"' + (Ld ? ' class="loaded"' : "") + '><td><span class="dot ' + (Ld ? "ok" : "") + '"></span></td><td><div class="name">' + n + '</div><div class="faint" style="font-size:11.5px;">' + esc(d.family || "") + "</div></td>" +
         '<td class="hide-md">' + esc(d.parameter_size || "—") + '</td><td class="hide-md mono">' + esc(d.quantization_level || "—") + '</td><td class="num">' + fmtBytes(m.size) + "</td><td>" + (capBadges(m.capabilities) || '<span class="faint">text</span>') + "</td><td>" + mem + '</td><td class="hide-md faint">' + (m.modified_at ? ago(m.modified_at) : "—") + "</td>" +
         '<td class="acts">' + act + '<button class="btn sm ghost" data-goto="' + n + '">Details</button><button class="btn sm ghost" data-act="chat" data-name="' + n + '">Chat</button><button class="btn sm danger icon" data-act="delete" data-name="' + n + '" title="Delete ' + n + '">' + ICON_TRASH + "</button></td></tr>";
     }).join("") + "</tbody></table>";
