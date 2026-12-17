@@ -254,6 +254,26 @@ def read_gpus():
     return gpus
 
 
+OLLAMA_ENV_CACHE = [0.0, None]
+
+
+def ollama_max_loaded():
+    """OLLAMA_MAX_LOADED_MODELS from the Ollama unit, or None when unset or unreadable."""
+    if time.time() - OLLAMA_ENV_CACHE[0] < 60:
+        return OLLAMA_ENV_CACHE[1]
+    value = None
+    try:
+        proc = subprocess.run(["systemctl", "show", OLLAMA_SERVICE, "--property=Environment"],
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True, timeout=5)
+        m = re.search(r"\bOLLAMA_MAX_LOADED_MODELS=(\d+)", proc.stdout)
+        if m:
+            value = int(m.group(1))
+    except Exception:
+        value = None
+    OLLAMA_ENV_CACHE[0], OLLAMA_ENV_CACHE[1] = time.time(), value
+    return value
+
+
 def get_system_stats():
     ram_tot, ram_used, ram_avail = read_mem_info()
     du = shutil.disk_usage("/")
@@ -269,6 +289,7 @@ def get_system_stats():
         "disk_total_bytes": du.total,
         "disk_used_bytes": du.used,
         "disk_free_bytes": du.free,
+        "max_loaded": ollama_max_loaded(),
         "time": time.time(),
     }
 

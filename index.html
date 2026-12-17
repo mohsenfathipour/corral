@@ -140,18 +140,29 @@ details.box pre { margin: 0; padding: 12px; border-top: 1px solid var(--border);
 .mt .acts .btn { margin-left: 4px; }
 
 /* discover */
-.disc { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; height: 100%; min-height: 0; border-top: 1px solid var(--border); }
-.disc-list { border-right: 1px solid var(--border); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
-.disc-search { padding: 14px; display: grid; gap: 10px; border-bottom: 1px solid var(--border); }
-.disc-results { overflow-y: auto; min-height: 0; }
-.disc-filters { display: grid; gap: 8px; }
-.result { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; display: grid; gap: 5px; }
-.result:hover { background: var(--surface); }
-.result.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-.result .rn { font-family: var(--mono); font-weight: 600; font-size: 13px; word-break: break-all; }
-.result .rd { font-size: 12.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.result .rm { font-size: 11.5px; color: var(--faint); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.disc-detail { overflow-y: auto; min-height: 0; }
+.disc-page { overflow-y: auto; min-height: 0; border-top: 1px solid var(--border); }
+.disc-wrap { padding: 18px 24px 40px; max-width: 1400px; }
+.disc-bar { display: grid; gap: 12px; margin-bottom: 18px; }
+.disc-filters { gap: 12px; flex-wrap: wrap; }
+.disc-count { font-size: 11.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 10px; }
+.rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.result { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; cursor: pointer; display: grid; gap: 8px; grid-template-rows: auto 1fr auto auto; outline: none; transition: border-color .12s, background .12s; }
+.result:hover, .result:focus-visible { border-color: var(--accent-line); background: var(--surface-2); }
+.result .rn { font-family: var(--mono); font-weight: 600; font-size: 13.5px; word-break: break-all; }
+.result .rd { font-size: 12.5px; color: var(--muted); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.result .rm { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.result .rf { font-size: 11.5px; color: var(--faint); display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.result .rgo { color: var(--accent); opacity: 0; transition: opacity .12s; white-space: nowrap; }
+.result:hover .rgo, .result:focus-visible .rgo { opacity: 1; }
+.disc-back { font-size: 13px; color: var(--muted); text-decoration: none; }
+.disc-back:hover { color: var(--text); }
+.srv { display: flex; gap: 22px; flex-wrap: wrap; }
+.srv > div { display: grid; gap: 2px; min-width: 110px; }
+.srv > div > span { font-size: 11.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .5px; }
+.srv b { font-size: 14px; }
+.srv small { font-size: 11.5px; color: var(--faint); }
+.best { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 9px; background: var(--accent-soft); border: 1px solid var(--accent-line); flex-wrap: wrap; }
+.best.warn { background: rgba(251,191,36,.08); border-color: rgba(251,191,36,.35); }
 .vt td { vertical-align: middle; }
 .vt tr.inst td { background: rgba(52,211,153,.04); }
 
@@ -280,7 +291,7 @@ details.think summary::-webkit-details-marker { display: none; }
 
 @media (max-width: 1250px) { .res-chip.opt { display: none; } }
 @media (max-width: 1100px) { .g2 { grid-template-columns: 1fr; } .chat-settings { position: absolute; right: 0; top: 0; bottom: 0; z-index: 20; } .mt .hide-md { display: none; } }
-@media (max-width: 900px) { .brand > div { display: none; } .res-strip .res-chip:nth-child(n+3) { display: none; } .disc { grid-template-columns: 1fr; } .disc-list { max-height: 45vh; } }
+@media (max-width: 900px) { .brand > div { display: none; } .res-strip .res-chip:nth-child(n+3) { display: none; } .disc-bar .row { flex-wrap: wrap !important; } #discExact { width: 100% !important; } }
 </style>
 </head>
 <body>
@@ -457,7 +468,7 @@ const S = {
   reqs: { items: [], after: 0 },
   codeLang: restore("codeLang", "curl"), showSettings: false,
   list: restore("list", { q: "", filter: "all", sort: "name" }),
-  disc: { source: restore("discSource", "ollama"), q: "", sort: restore("discSort", { ollama: "popular", hf: "downloads" }), caps: restore("discCaps", ["local"]), kind: restore("discKind", ""), page: 1, hasMore: false, note: "", more: false, results: null, loading: false, error: null, seq: 0, sel: null, detail: null, dLoading: false, dError: null },
+  disc: { source: restore("discSource", "ollama"), q: "", sort: restore("discSort", { ollama: "popular", hf: "downloads" }), caps: restore("discCaps", ["local"]), kind: restore("discKind", ""), page: 1, hasMore: false, note: "", more: false, results: null, loading: false, error: null, seq: 0, scroll: 0, open: null, openInfo: null, detail: null, detailKey: null, dLoading: false, dError: null, sig: null, ctx: restore("discCtx", 8192) },
   downloads: [], raw: {},
 };
 if (S.log.filter.collapse == null) S.log.filter.collapse = true;
@@ -479,7 +490,9 @@ function route() {
   const p = location.hash.replace(/^#\/?/, "").split("/");
   let view = p[0] || "models";
   if (view === "model" && p[1]) { S.sel = decodeURIComponent(p[1]); if (["overview", "logs", "api", "chat"].includes(p[2])) { S.tab = p[2]; store("tab", S.tab); } }
+  else if (view === "discover" && p[1] && p[2]) { const o = { source: p[1] === "hf" ? "hf" : "ollama", name: decodeURIComponent(p.slice(2).join("/")) }; if (!S.disc.open || S.disc.open.name !== o.name || S.disc.open.source !== o.source) S.disc.openInfo = null; S.disc.open = o; }
   else if (!["models", "discover", "server"].includes(view)) view = "models";
+  if (view === "discover" && !(p[1] && p[2])) S.disc.open = null;
   if (view !== S.view || view === "model") { S.showSettings = false; S.pending = []; }
   S.view = view; renderNav(); render();
   if (logsVisible()) { refreshLogs(); refreshRequests(); }
@@ -502,7 +515,7 @@ document.addEventListener("click", (e) => {
 });
 function render() {
   if (S.view === "server") return renderServerView();
-  if (S.view === "discover") return renderDiscover();
+  if (S.view === "discover") return S.disc.open ? renderDiscPage() : renderDiscover();
   if (S.view === "model") return renderModelView();
   return renderModels();
 }
@@ -525,7 +538,7 @@ async function refreshSystem() {
     S.hist.gpu[g.index] = S.hist.gpu[g.index] || []; S.hist.vram[g.index] = S.hist.vram[g.index] || [];
     push(S.hist.gpu[g.index], g.util_pct || 0); push(S.hist.vram[g.index], g.vram_total_mb ? (g.vram_used_mb / g.vram_total_mb) * 100 : 0);
   });
-  renderResStrip(); if (S.view === "server") renderMetrics();
+  renderResStrip(); if (S.view === "server") renderMetrics(); else if (S.view === "discover") renderDiscDetail();
 }
 const logsVisible = () => S.view === "server" || (S.view === "model" && S.tab === "logs");
 async function refreshLogs() {
@@ -606,7 +619,7 @@ function renderModelRows() {
       const act = busy ? "" : Ld ? '<button class="btn sm" data-act="unload" data-name="' + n + '">Eject</button>' : '<button class="btn sm" data-act="load" data-name="' + n + '">Load</button>';
       return '<tr data-open="' + n + '"><td><span class="dot ' + (Ld ? "ok" : "") + '"></span></td><td><div class="name">' + n + '</div><div class="faint" style="font-size:11.5px;">' + esc(d.family || "") + "</div></td>" +
         '<td class="hide-md">' + esc(d.parameter_size || "—") + '</td><td class="hide-md mono">' + esc(d.quantization_level || "—") + '</td><td class="num">' + fmtBytes(m.size) + "</td><td>" + (capBadges(m.capabilities) || '<span class="faint">text</span>') + "</td><td>" + mem + '</td><td class="hide-md faint">' + (m.modified_at ? ago(m.modified_at) : "—") + "</td>" +
-        '<td class="acts">' + act + '<button class="btn sm ghost" data-act="chat" data-name="' + n + '">Chat</button><button class="btn sm danger icon" data-act="delete" data-name="' + n + '" title="Delete ' + n + '">' + ICON_TRASH + "</button></td></tr>";
+        '<td class="acts">' + act + '<button class="btn sm ghost" data-goto="' + n + '">Details</button><button class="btn sm ghost" data-act="chat" data-name="' + n + '">Chat</button><button class="btn sm danger icon" data-act="delete" data-name="' + n + '" title="Delete ' + n + '">' + ICON_TRASH + "</button></td></tr>";
     }).join("") + "</tbody></table>";
 }
 
@@ -624,8 +637,8 @@ function discFiltersHtml() {
   const chips = src === "hf"
     ? DISC_KINDS.map((k) => '<span class="chip' + (D.kind === k[0] ? " on" : "") + '" data-kind="' + k[0] + '">' + k[1] + "</span>").join("")
     : DISC_CAPS.map((c) => '<span class="chip' + (D.caps.includes(c[0]) ? " on" : "") + '" data-cap="' + c[0] + '"' + (c[0] === "local" ? ' title="Hide models that run only on Ollama\'s cloud"' : "") + ">" + c[1] + "</span>").join("");
-  return '<div class="row" style="flex-wrap:nowrap;gap:8px;"><span class="faint" style="font-size:12px;">Sort</span><select class="select sm" id="discSort" style="flex:1;padding-right:28px;">' + sorts + "</select></div>" +
-    '<div class="chips" id="discChips">' + chips + "</div>";
+  return '<div class="chips" id="discChips" style="flex:1;">' + chips + "</div>" +
+    '<div class="row" style="flex-wrap:nowrap;gap:8px;"><span class="faint" style="font-size:12px;">Sort</span><select class="select sm" id="discSort" style="padding-right:28px;">' + sorts + "</select></div>";
 }
 function bindDiscFilters() {
   const D = S.disc;
@@ -637,28 +650,31 @@ function bindDiscFilters() {
     $("discFilters").innerHTML = discFiltersHtml(); bindDiscFilters(); discSearch();
   };
 }
+const discHead = (sub) => '<div class="page-head" style="padding-bottom:14px;"><div><div class="page-title">Discover</div><div class="detail-state">' + sub + '</div></div><span class="spacer"></span><span class="muted" id="discDisk" style="font-size:12.5px;"></span></div><div></div>';
 function renderDiscover() {
-  const D = S.disc;
-  $("main").innerHTML = '<div class="page-head" style="padding-bottom:14px;"><div><div class="page-title">Discover</div><div class="detail-state">Search the Ollama library or GGUF models on Hugging Face, pick a size and download it to this server.</div></div><span class="spacer"></span><span class="muted" id="discDisk" style="font-size:12.5px;"></span></div><div></div>' +
-    '<div class="disc"><div class="disc-list"><div class="disc-search"><div class="seg" id="discSrc"><button data-src="ollama"' + (D.source === "ollama" ? ' class="on"' : "") + '>Ollama library</button><button data-src="hf"' + (D.source === "hf" ? ' class="on"' : "") + ">Hugging Face GGUF</button></div>" +
-    '<input class="input" id="discQ" placeholder="' + (D.source === "hf" ? "e.g. qwen3 8b, gemma 3, bge-m3" : "e.g. qwen, gemma, embed, ocr") + '" value="' + esc(D.q) + '" />' +
-    '<div class="row" style="flex-wrap:nowrap;"><input class="input sm mono" id="discExact" placeholder="or pull an exact name, e.g. qwen3:8b" style="flex:1;min-width:0;" /><button class="btn sm" id="discExactBtn">' + ICON_DL + "Pull</button></div>" +
-    '<div class="disc-filters" id="discFilters">' + discFiltersHtml() + "</div></div>" +
-    '<div class="disc-results" id="discResults"></div></div><div class="disc-detail" id="discDetail"></div></div>';
-  $("discSrc").onclick = (e) => { const b = e.target.closest("[data-src]"); if (!b || b.dataset.src === D.source) return; D.source = b.dataset.src; store("discSource", D.source); D.results = null; D.sel = null; D.detail = null; renderDiscover(); };
+  const D = S.disc; D.open = null;
+  $("main").innerHTML = discHead("Search the Ollama library or GGUF models on Hugging Face. Open a model to see which versions fit this server.") +
+    '<div class="disc-page" id="discScroll"><div class="disc-wrap">' +
+    '<div class="card card-pad disc-bar"><div class="row" style="flex-wrap:nowrap;"><div class="seg" id="discSrc"><button data-src="ollama"' + (D.source === "ollama" ? ' class="on"' : "") + '>Ollama library</button><button data-src="hf"' + (D.source === "hf" ? ' class="on"' : "") + ">Hugging Face GGUF</button></div>" +
+    '<input class="input" id="discQ" style="flex:1;min-width:0;" placeholder="' + (D.source === "hf" ? "Search, e.g. qwen3 8b, gemma 3, bge-m3" : "Search, e.g. qwen, gemma, embed, ocr") + '" value="' + esc(D.q) + '" />' +
+    '<input class="input mono" id="discExact" placeholder="or pull an exact name, e.g. qwen3:8b" style="width:260px;" /><button class="btn" id="discExactBtn">' + ICON_DL + "Pull</button></div>" +
+    '<div class="row disc-filters" id="discFilters">' + discFiltersHtml() + "</div></div>" +
+    '<div id="discResults"></div></div></div>';
+  $("discSrc").onclick = (e) => { const b = e.target.closest("[data-src]"); if (!b || b.dataset.src === D.source) return; D.source = b.dataset.src; store("discSource", D.source); D.results = null; D.scroll = 0; renderDiscover(); };
   $("discQ").oninput = (e) => { D.q = e.target.value; clearTimeout(discTimer); discTimer = setTimeout(discSearch, 450); };
   $("discQ").onkeydown = (e) => { if (e.key === "Enter") { clearTimeout(discTimer); discSearch(); } };
   const exact = () => { const v = $("discExact").value.trim(); if (v) { startDownload(v); $("discExact").value = ""; } };
   $("discExactBtn").onclick = exact; $("discExact").onkeydown = (e) => { if (e.key === "Enter") exact(); };
-  $("discResults").onclick = (e) => { if (e.target.closest("#discMore")) { discSearch(true); return; } const r = e.target.closest("[data-res]"); if (r) openResult(r.dataset.res); };
+  $("discResults").onclick = (e) => { if (e.target.closest("#discMore")) { discSearch(true); return; } const r = e.target.closest("[data-res]"); if (r && !e.target.closest("a,button")) openResult(r.dataset.res); };
   bindDiscFilters();
   renderDiscResults(); renderDiscDetail();
   if (D.results == null && !D.loading) discSearch();
-  setTimeout(() => $("discQ") && $("discQ").focus(), 0);
+  if (D.scroll) $("discScroll").scrollTop = D.scroll;
+  else setTimeout(() => $("discQ") && $("discQ").focus(), 0);
 }
 async function discSearch(more) {
   const D = S.disc; const seq = ++D.seq; const page = more ? D.page + 1 : 1;
-  D.loading = true; D.more = !!more; D.error = null; if (!more) { D.results = null; } renderDiscResults();
+  D.loading = true; D.more = !!more; D.error = null; if (!more) { D.results = null; D.scroll = 0; } renderDiscResults();
   const src = D.source;
   const qs = "source=" + src + "&q=" + encodeURIComponent(D.q.trim()) + "&sort=" + D.sort[src] + "&page=" + page +
     (src === "hf" ? "&kind=" + D.kind : "&caps=" + D.caps.join(","));
@@ -677,74 +693,166 @@ function installedOfRepo(name, source) {
 function renderDiscResults() {
   const el = $("discResults"); if (!el) return; const D = S.disc;
   if (D.loading && !D.results) { el.innerHTML = '<div class="empty"><span class="spinner"></span></div>'; return; }
-  if (D.error) { el.innerHTML = '<div class="msg-error" style="margin:14px;">' + esc(D.error) + "</div>"; return; }
+  if (D.error) { el.innerHTML = '<div class="msg-error">' + esc(D.error) + "</div>"; return; }
   if (!D.results || !D.results.length) {
     if (D.loading) { el.innerHTML = '<div class="empty"><span class="spinner"></span></div>'; return; }
     const filtered = D.source === "hf" ? !!D.kind : D.caps.some((c) => c !== "local");
     el.innerHTML = '<div class="empty">No models found.' + (filtered ? "<br>Try fewer filters." : "") + (D.hasMore ? '<br><button class="btn sm" id="discMore" style="margin-top:10px;">Load more</button>' : "") + "</div>"; return;
   }
   const sortLabel = (DISC_SORTS[D.source].find((o) => o[0] === D.sort[D.source]) || [0, ""])[1];
-  el.innerHTML = (D.loading && !D.more ? '<div class="faint" style="padding:6px 16px;font-size:12px;"><span class="spinner" style="width:10px;height:10px;"></span> searching…</div>' : "") +
-    '<div class="faint" style="padding:8px 16px 0;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;">' + esc(sortLabel) + " · " + D.results.length + (D.hasMore ? "+" : "") + " models</div>" +
-    (D.note ? '<div class="faint" style="padding:4px 16px 0;font-size:12px;">' + esc(D.note) + "</div>" : "") +
-    D.results.map((r) => {
+  el.innerHTML = '<div class="row disc-count"><span>' + esc(sortLabel) + " · " + D.results.length + (D.hasMore ? "+" : "") + " models</span>" +
+    (D.loading && !D.more ? '<span class="spinner" style="width:10px;height:10px;"></span> <span style="text-transform:none;letter-spacing:0;">searching…</span>' : "") + "</div>" +
+    (D.note ? '<div class="faint" style="font-size:12px;margin:-4px 0 10px;">' + esc(D.note) + "</div>" : "") +
+    '<div class="rgrid">' + D.results.map((r) => {
       const inst = installedOfRepo(r.name, D.source).length;
       const meta = [r.downloads != null ? "↓ " + fmtCount(r.downloads) : "", r.likes != null ? "♥ " + fmtCount(r.likes) : "", r.tag_count ? r.tag_count + " tags" : "", r.updated ? (D.source === "hf" ? ago(r.updated) : "updated " + r.updated) : ""].filter(Boolean).map(esc).join(" · ");
-      return '<div class="result' + (D.sel === r.name ? " sel" : "") + '" data-res="' + esc(r.name) + '"><div class="row" style="flex-wrap:nowrap;"><span class="rn" style="flex:1;">' + esc(r.name) + "</span>" + (inst ? '<span class="badge ok">' + inst + " installed</span>" : "") + "</div>" +
-        (r.description ? '<div class="rd">' + esc(r.description) + "</div>" : "") +
-        '<div class="rm">' + capBadges(r.capabilities) + (r.sizes || []).map((s) => '<span class="badge">' + esc(s) + "</span>").join("") + (r.cloud && !(r.sizes || []).length ? '<span class="badge" title="Runs on ollama.com, not on this GPU">cloud only</span>' : "") + "<span>" + meta + "</span></div></div>";
-    }).join("") +
-    (D.hasMore ? '<div style="padding:12px 16px;"><button class="btn sm" id="discMore" style="width:100%;justify-content:center;"' + (D.loading ? " disabled" : "") + ">" + (D.loading && D.more ? '<span class="spinner" style="width:10px;height:10px;"></span> Loading…' : "Load more") + "</button></div>" : "");
+      return '<div class="result" tabindex="0" data-res="' + esc(r.name) + '"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;"><span class="rn" style="flex:1;">' + esc(r.name) + "</span>" + (inst ? '<span class="badge ok">' + inst + " installed</span>" : "") + "</div>" +
+        '<div class="rd">' + (r.description ? esc(r.description) : '<span class="faint">No description.</span>') + "</div>" +
+        '<div class="rm">' + capBadges(r.capabilities) + (r.sizes || []).map((s) => '<span class="badge">' + esc(s) + "</span>").join("") + (r.cloud && !(r.sizes || []).length ? '<span class="badge" title="Runs on ollama.com, not on this GPU">cloud only</span>' : "") + "</div>" +
+        '<div class="rf"><span>' + meta + '</span><span class="rgo">Details →</span></div></div>';
+    }).join("") + "</div>" +
+    (D.hasMore ? '<div style="padding:16px 0;text-align:center;"><button class="btn" id="discMore"' + (D.loading ? " disabled" : "") + ">" + (D.loading && D.more ? '<span class="spinner" style="width:10px;height:10px;"></span> Loading…' : "Load more") + "</button></div>" : "");
 }
-async function openResult(name) {
-  const D = S.disc; D.sel = name; D.detail = null; D.dError = null; D.dLoading = true;
-  document.querySelectorAll("#discResults .result").forEach((x) => x.classList.toggle("sel", x.dataset.res === name)); renderDiscDetail();
-  const source = D.source;
-  try { const d = await api("/api/discover/tags?source=" + source + "&name=" + encodeURIComponent(name)); if (D.sel !== name) return; D.detail = Object.assign({ source }, d); }
-  catch (e) { if (D.sel !== name) return; D.dError = e.message; }
-  D.dLoading = false; renderDiscDetail();
+function openResult(name) {
+  const D = S.disc; if ($("discScroll")) D.scroll = $("discScroll").scrollTop;
+  location.hash = "#/discover/" + D.source + "/" + encodeURIComponent(name);
 }
-function renderDiscDetail() {
+document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches && e.target.matches(".result[data-res]")) openResult(e.target.dataset.res); });
+
+/* ---- model page: versions and how they fit this server ---- */
+const CTX_STEPS = [2048, 4096, 8192, 16384, 32768, 65536, 131072];
+function parseCtx(s) { const m = /([\d.]+)\s*([KM]?)/i.exec(s || ""); if (!m) return null; return Math.round(parseFloat(m[1]) * ({ "": 1, K: 1024, M: 1048576 }[m[2].toUpperCase()])); }
+const fmtCtx = (n) => (n >= 1024 ? Math.round(n / 1024) + "K" : String(n));
+function gpuBudget() {
+  const s = S.sys; if (!s || !s.gpus || !s.gpus.length) return null;
+  const MB = 1048576; const total = s.gpus.reduce((a, g) => a + (g.vram_total_mb || 0) * MB, 0); const used = s.gpus.reduce((a, g) => a + (g.vram_used_mb || 0) * MB, 0);
+  const loaded = S.loaded.reduce((a, L) => a + (L.size_vram || 0), 0); const other = Math.max(0, used - loaded);
+  return { total, avail: Math.max(0, total - other), loaded, free: Math.max(0, total - used), ram: s.ram_avail_bytes || 0, gpu: s.gpus[0].name + (s.gpus.length > 1 ? " ×" + s.gpus.length : "") };
+}
+function unloadedBy(model, need) {
+  const others = S.loaded.filter((L) => normName(L.name) !== normName(model)); if (!others.length) return [];
+  const max = S.sys && S.sys.max_loaded; if (max && others.length >= max) return others;
+  const B = gpuBudget(); const used = others.reduce((a, L) => a + (L.size_vram || 0), 0);
+  return !B || need > B.avail - used ? others : [];
+}
+const sizeMax = (s) => parseSize(String(s || "").split("-").pop()) || parseSize(s);
+function estNeed(sizeB, ctx) { return sizeB + 40e3 * Math.pow(sizeB / 0.6e9, 0.6) * ctx + 0.6e9; }
+function fitOf(sizeB, ctx, B) {
+  if (!sizeB || !B) return null; const need = estNeed(sizeB, ctx);
+  if (need <= B.avail * 0.92) return { cls: "ok", label: "Fits on GPU", need, gpu: true };
+  if (need <= B.avail) return { cls: "warn", label: "Tight fit", need, gpu: true };
+  if (need <= B.avail + B.ram * 0.8) return { cls: "warn", label: "Partly on CPU, slower", need };
+  return { cls: "bad", label: "Too large", need };
+}
+function discVersions() {
+  const d = S.disc.detail; if (!d) return [];
+  if (d.source === "hf") return (d.tags || []).filter((t) => !t.split && t.size_bytes).map((t) => ({ tag: t.tag, label: t.quant, size: t.size_bytes, ctx: null }));
+  return (d.tags || []).filter((t) => !t.cloud && parseSize(t.size)).map((t) => ({ tag: t.tag, label: t.tag.split(":").pop(), size: sizeMax(t.size), ctx: parseCtx(t.context) }));
+}
+function discMaxCtx() { const c = discVersions().map((v) => v.ctx).filter(Boolean); return c.length ? Math.max.apply(null, c) : 131072; }
+function discCtx() { return Math.min(S.disc.ctx, Math.max(CTX_STEPS[0], discMaxCtx())); }
+function renderDiscPage() {
+  const D = S.disc; const o = D.open; const key = o.source + "|" + o.name;
+  const r = (D.results || []).find((x) => x.name === o.name) || D.openInfo || { name: o.name }; D.openInfo = r;
+  const hf = o.source === "hf"; const page = hf ? "https://huggingface.co/" + o.name : "https://ollama.com/library/" + o.name;
+  $("main").innerHTML = discHead(hf ? "Hugging Face GGUF" : "Ollama library") +
+    '<div class="disc-page" id="discScroll"><div class="disc-wrap grid">' +
+    '<div><a href="#/discover" class="disc-back">← Back to results</a></div>' +
+    '<div><div class="row"><span class="detail-title">' + esc(o.name) + '</span><a class="btn sm ghost" href="' + esc(page) + '" target="_blank" rel="noopener">Open on ' + (hf ? "Hugging Face" : "ollama.com") + " ↗</a></div>" +
+    (r.description ? '<div class="muted" style="margin-top:6px;max-width:900px;">' + esc(r.description) + "</div>" : "") +
+    '<div class="row" style="margin-top:8px;" id="discBadges"></div></div>' +
+    '<div class="card card-pad" id="discServer"></div>' +
+    '<div class="card card-pad"><div class="card-title">How it fits this server</div><div class="row" style="flex-wrap:nowrap;gap:14px;"><span class="muted" style="font-size:12.5px;white-space:nowrap;">Context length</span><input type="range" id="discCtx" min="0" max="' + (CTX_STEPS.length - 1) + '" step="1" style="flex:1;max-width:360px;accent-color:var(--accent);" /><b class="mono" id="discCtxVal" style="min-width:90px;"></b></div>' +
+    '<div class="faint" style="font-size:12px;margin:6px 0 14px;">Longer context takes more memory. Estimates below are for this length; set the real value when you load the model.</div><div id="discBest"></div></div>' +
+    '<div id="discVersions"></div></div></div>';
+  const sl = $("discCtx");
+  sl.oninput = () => { D.ctx = CTX_STEPS[+sl.value]; store("discCtx", D.ctx); renderDiscDetail(true); };
+  if (!D.detail || D.detailKey !== key) loadDiscDetail(o);
+  renderDiscDetail(true);
+}
+async function loadDiscDetail(o) {
+  const D = S.disc; const key = o.source + "|" + o.name; D.detailKey = key; D.detail = null; D.dError = null; D.dLoading = true;
+  try { const d = await api("/api/discover/tags?source=" + o.source + "&name=" + encodeURIComponent(o.name)); if (D.detailKey !== key) return; D.detail = Object.assign({ source: o.source }, d); }
+  catch (e) { if (D.detailKey !== key) return; D.dError = e.message; }
+  D.dLoading = false; renderDiscDetail(true);
+}
+function renderDiscDetail(force) {
   if ($("discDisk")) $("discDisk").textContent = S.sys ? fmtBytes(S.sys.disk_free_bytes) + " free on disk" : "";
-  const el = $("discDetail"); if (!el) return; const D = S.disc;
-  if (!D.sel) { el.innerHTML = '<div class="empty" style="padding-top:12vh;"><h3>Pick a model on the left</h3>Its sizes and quantizations appear here with a Download button.<br>Models you already have are marked, with a Delete button.</div>'; return; }
-  const r = (D.results || []).find((x) => x.name === D.sel) || { name: D.sel };
-  const hf = (D.detail ? D.detail.source : D.source) === "hf";
-  const page = hf ? "https://huggingface.co/" + r.name : "https://ollama.com/library/" + r.name;
-  let h = '<div class="pad grid" style="max-width:1000px;"><div><div class="row"><span class="detail-title">' + esc(r.name) + '</span><a class="btn sm ghost" href="' + esc(page) + '" target="_blank" rel="noopener">Open on ' + (hf ? "Hugging Face" : "ollama.com") + " ↗</a></div>" +
-    (r.description ? '<div class="muted" style="margin-top:6px;">' + esc(r.description) + "</div>" : "") +
-    '<div class="row" style="margin-top:8px;">' + capBadges(r.capabilities) + (D.detail && D.detail.vision ? '<span class="badge vision">vision (mmproj)</span>' : "") + (D.detail && D.detail.license ? '<span class="badge">license: ' + esc(D.detail.license) + "</span>" : "") + "</div></div>";
-  if (D.dLoading) h += '<div class="empty"><span class="spinner"></span> Loading versions…</div>';
-  else if (D.dError) h += '<div class="msg-error">' + esc(D.dError) + "</div>";
+  const D = S.disc; if (!D.open || !$("discVersions")) return;
+  const B = gpuBudget(); const ctx = discCtx();
+  const sig = JSON.stringify([S.models.map((m) => m.name), S.loaded.map((L) => L.name + L.size_vram), S.downloads.filter(isActive).map((x) => x.name), B ? [Math.round(B.avail / 2e8), Math.round(B.ram / 1e9)] : 0, S.sys ? Math.round(S.sys.disk_free_bytes / 1e8) : 0, ctx, D.dLoading, D.dError, !!D.detail]);
+  if (!force && sig === D.sig) return; D.sig = sig;
+  const sl = $("discCtx"); const maxC = discMaxCtx(); const steps = CTX_STEPS.filter((c) => c <= Math.max(CTX_STEPS[0], maxC));
+  sl.max = String(steps.length - 1); sl.value = String(Math.max(0, steps.indexOf(ctx) >= 0 ? steps.indexOf(ctx) : steps.length - 1));
+  $("discCtxVal").textContent = fmtCtx(ctx) + " tokens";
+  const r = D.openInfo || {}; const hf = D.open.source === "hf";
+  $("discBadges").innerHTML = capBadges(r.capabilities) + (D.detail && D.detail.vision ? '<span class="badge vision">vision (mmproj)</span>' : "") + (D.detail && D.detail.license ? '<span class="badge">license: ' + esc(D.detail.license) + "</span>" : "") + (maxC && D.detail && !hf ? '<span class="badge">up to ' + fmtCtx(maxC) + " context</span>" : "");
+  const disk = S.sys ? S.sys.disk_free_bytes : null;
+  // server summary
+  const loadedTxt = S.loaded.length ? S.loaded.map((L) => '<span class="mono">' + esc(L.name) + "</span> (" + fmtBytes(L.size_vram) + ")").join(", ") : '<span class="faint">nothing</span>';
+  $("discServer").innerHTML = B
+    ? '<div class="srv"><div><span>GPU</span><b>' + esc(B.gpu) + '</b></div><div><span>VRAM</span><b>' + fmtBytes(B.total) + '</b></div><div><span>Free for models</span><b>' + fmtBytes(B.avail) + '</b><small>' + fmtBytes(B.free) + ' free now</small></div><div><span>RAM free</span><b>' + fmtBytes(B.ram) + '</b></div><div><span>Disk free</span><b>' + (disk != null ? fmtBytes(disk) : "—") + '</b></div><div style="flex:2;"><span>Loaded now</span><b style="font-weight:500;">' + loadedTxt + "</b></div></div>"
+    : '<span class="muted">GPU details are not available yet, so fit estimates are hidden.</span>';
+  const vers = discVersions();
+  // best fit + impact
+  let best = "";
+  if (D.dLoading) best = '<div class="faint"><span class="spinner" style="width:10px;height:10px;"></span> Checking versions…</div>';
+  else if (D.detail && B && vers.length) {
+    const fits = vers.map((v) => Object.assign({ fit: fitOf(v.size, ctx, B) }, v));
+    const onGpu = fits.filter((v) => v.fit && v.fit.gpu).sort((a, b) => (a.fit.cls === "ok" ? 0 : 1) - (b.fit.cls === "ok" ? 0 : 1) || b.size - a.size || (a.label === "latest") - (b.label === "latest") || a.label.length - b.label.length);
+    const fullPrec = (v) => /(^|[-_])(bf16|f16|fp16|f32|fp32)$/i.test(v.label);
+    const pick = onGpu.filter((v) => !fullPrec(v))[0] || onGpu[0];
+    if (pick) {
+      const inst = installedAs(pick.tag); const dl = S.downloads.find((x) => x.name === pick.tag && isActive(x));
+      const btn = inst ? '<span class="badge ok">✓ installed</span> <button class="btn sm" data-goto="' + esc(inst.name) + '">Open</button>' : dl ? '<span class="muted">downloading…</span>' : '<button class="btn primary sm" data-act="download" data-name="' + esc(pick.tag) + '" data-size="' + pick.size + '">' + ICON_DL + "Download " + esc(pick.label) + "</button>";
+      const others = S.loaded.filter((L) => normName(L.name) !== normName(pick.tag));
+      const gone = unloadedBy(pick.tag, pick.fit.need);
+      const impact = !others.length ? "Nothing else is loaded, so it gets the GPU to itself."
+        : gone.length ? "Loading it unloads " + gone.map((L) => L.name).join(", ") + (S.sys && S.sys.max_loaded && others.length >= S.sys.max_loaded ? " (Ollama keeps " + S.sys.max_loaded + " model" + (S.sys.max_loaded > 1 ? "s" : "") + " loaded at a time)." : " to make room.")
+        : "It fits next to " + others.map((L) => L.name).join(", ") + " in free VRAM.";
+      const after = disk != null ? " Disk after download: " + fmtBytes(Math.max(0, disk - pick.size)) + " free." : "";
+      best = '<div class="best"><div style="flex:1;min-width:0;"><div class="faint" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;">Best version for this server</div>' +
+        '<div style="margin:3px 0;"><b class="mono" style="font-size:15px;">' + esc(hf ? pick.label : pick.tag) + '</b> <span class="muted">· ' + fmtBytes(pick.size) + " download · needs about " + fmtBytes(pick.fit.need) + " of " + fmtBytes(B.avail) + " VRAM</span></div>" +
+        '<div class="muted" style="font-size:12.5px;">' + (pick.fit.cls === "ok" ? "The largest version that runs fully on the GPU at " + fmtCtx(ctx) + " context, with room to spare. 16-bit files are skipped: they are twice the size of 8-bit for almost no gain. " : "Fits on the GPU at " + fmtCtx(ctx) + " context, but only just; a longer context will spill to the CPU. ") + esc(impact) + esc(after) + "</div></div>" + btn + "</div>";
+    } else {
+      const small = vers.slice().sort((a, b) => a.size - b.size)[0]; const f = fitOf(small.size, ctx, B);
+      best = '<div class="best warn"><div><b>No version fits fully on this GPU at ' + fmtCtx(ctx) + " context.</b> " +
+        '<span class="muted">The smallest, ' + esc(small.label) + ", needs about " + fmtBytes(f.need) + "; the GPU has " + fmtBytes(B.avail) + " for models. " + (f.cls === "bad" ? "It is too large for GPU and RAM together." : "It would run partly on the CPU, which is much slower.") + " A shorter context may help.</span></div></div>";
+    }
+  } else if (D.detail && !vers.length) best = '<div class="muted">No downloadable version to check.</div>';
+  $("discBest").innerHTML = best;
+  // versions table
+  const el = $("discVersions"); let h = "";
+  if (D.dLoading) h = '<div class="empty"><span class="spinner"></span> Loading versions…</div>';
+  else if (D.dError) h = '<div class="msg-error">' + esc(D.dError) + "</div>";
   else if (D.detail) {
-    const free = S.sys ? S.sys.disk_free_bytes : null; const tags = D.detail.tags || [];
+    const tags = D.detail.tags || [];
+    const fitCell = (sizeB) => { const f = fitOf(sizeB, ctx, B); return f ? '<span class="badge ' + f.cls + '" title="Needs about ' + fmtBytes(f.need) + ' at ' + fmtCtx(ctx) + ' context">' + f.label + '</span> <span class="faint mono" style="font-size:11.5px;">~' + fmtBytes(f.need) + "</span>" : '<span class="faint">—</span>'; };
     const row = (tag, sizeB, sizeTxt, cols, note, blocked) => {
       const inst = installedAs(tag); const dl = S.downloads.find((x) => x.name === tag && isActive(x));
-      const tight = sizeB && free != null && sizeB > free - 2e9;
+      const tight = sizeB && disk != null && sizeB > disk - 2e9;
       let act;
       if (inst) act = '<span class="badge ok">✓ installed</span> <button class="btn xs" data-goto="' + esc(inst.name) + '">Open</button> <button class="btn xs danger icon" data-act="delete" data-name="' + esc(inst.name) + '" title="Delete">' + ICON_TRASH + "</button>";
       else if (dl) act = '<span class="muted" style="font-size:12px;"><span class="spinner" style="width:10px;height:10px;"></span> <span data-dl-row="' + esc(tag) + '">' + (dl.state === "queued" ? "queued" : dlPct(dl).toFixed(0) + "%") + "</span></span>";
       else if (blocked) act = '<span class="faint" style="font-size:12px;">' + esc(blocked) + "</span>";
       else act = '<button class="btn xs ' + (tight ? "danger" : "primary") + '" data-act="download" data-name="' + esc(tag) + '" data-size="' + (sizeB || "") + '"' + (tight ? ' title="Not enough free disk space"' : "") + ">" + ICON_DL + "Download</button>";
-      return '<tr class="' + (inst ? "inst" : "") + '"><td class="mono" style="font-weight:600;">' + esc(hf ? tag.split(":").pop() : tag.split(":").pop()) + (note ? ' <span class="faint" style="font-weight:400;">' + esc(note) + "</span>" : "") + '</td><td class="num">' + esc(sizeTxt) + "</td>" + cols + '<td style="text-align:right;white-space:nowrap;">' + act + "</td></tr>";
+      return '<tr class="' + (inst ? "inst" : "") + '"><td class="mono" style="font-weight:600;">' + esc(tag.split(":").pop()) + (note ? ' <span class="faint" style="font-weight:400;">' + esc(note) + "</span>" : "") + '</td><td class="num">' + esc(sizeTxt) + "</td><td>" + (blocked ? '<span class="faint">—</span>' : fitCell(sizeB)) + "</td>" + cols + '<td style="text-align:right;white-space:nowrap;">' + act + "</td></tr>";
     };
     if (hf) {
-      const rec = tags.find((t) => t.quant === "Q4_K_M" && !t.split) || tags.find((t) => /^Q4/.test(t.quant) && !t.split);
-      if (rec && !installedAs(rec.tag)) h += '<div class="card card-pad row"><div style="flex:1;min-width:0;"><b>Recommended: ' + esc(rec.quant) + '</b> <span class="muted">' + fmtBytes(rec.size_bytes) + ' · good balance of size and quality</span></div><button class="btn primary sm" data-act="download" data-name="' + esc(rec.tag) + '" data-size="' + rec.size_bytes + '">' + ICON_DL + "Download " + esc(rec.quant) + "</button></div>";
-      h += '<div class="card"><table class="vt"><thead><tr><th>Quantization</th><th class="num">Size</th><th>Pull name</th><th></th></tr></thead><tbody>' +
-        tags.map((t) => row(t.tag, t.size_bytes, fmtBytes(t.size_bytes), '<td class="mono faint" style="font-size:11.5px;word-break:break-all;">' + esc(t.tag) + ' <button class="btn ghost xs" data-copy="' + esc(t.tag) + '">Copy</button></td>', t.quant === "Q4_K_M" ? "recommended" : "", t.split ? "split file, Ollama cannot pull it" : "")).join("") +
-        "</tbody></table></div><div class=\"faint\" style=\"font-size:12px;\">Q4_K_M is a good balance of size and quality. Q8_0 is closer to the original but twice the size. Below Q4, quality drops noticeably. Size here is the download size; it needs about that much VRAM plus room for the context.</div>";
+      h += '<div class="card"><table class="vt"><thead><tr><th>Quantization</th><th class="num">Size</th><th>On this server</th><th>Pull name</th><th></th></tr></thead><tbody>' +
+        tags.map((t) => row(t.tag, t.size_bytes, fmtBytes(t.size_bytes), '<td class="mono faint" style="font-size:11.5px;word-break:break-all;">' + esc(t.tag) + ' <button class="btn ghost xs" data-copy="' + esc(t.tag) + '">Copy</button></td>', t.quant === "Q4_K_M" ? "balanced" : "", t.split ? "split file, Ollama cannot pull it" : "")).join("") +
+        '</tbody></table></div><div class="faint" style="font-size:12px;">Q4_K_M is a good balance of size and quality. Q8_0 is closer to the original but twice the size. Below Q4, quality drops noticeably.</div>';
     } else {
       const local = tags.filter((t) => !t.cloud); const cloud = tags.length - local.length;
-      if (!local.length && cloud) h += '<div class="card card-pad"><b>' + esc(r.name) + ' runs only on Ollama\'s cloud.</b> <span class="muted">There is no version to download to this GPU. Turn on "Runs on this GPU" in the filters to hide models like this.</span></div>';
-      else h += '<div class="card"><table class="vt"><thead><tr><th>Tag</th><th class="num">Size</th><th>Context</th><th>Input</th><th>Updated</th><th></th></tr></thead><tbody>' +
-        local.map((t) => row(t.tag, parseSize(t.size), t.size, "<td>" + esc(t.context) + "</td><td>" + esc(t.input) + '</td><td class="faint">' + esc(t.updated) + "</td>", "", t.size === "-" || !parseSize(t.size) ? "cloud only" : "")).join("") +
+      if (!local.length && cloud) h += '<div class="card card-pad"><b>' + esc(D.open.name) + ' runs only on Ollama\'s cloud.</b> <span class="muted">There is no version to download to this GPU. Turn on "Runs on this GPU" in the filters to hide models like this.</span></div>';
+      else h += '<div class="card"><table class="vt"><thead><tr><th>Tag</th><th class="num">Size</th><th>On this server</th><th>Context</th><th>Input</th><th>Updated</th><th></th></tr></thead><tbody>' +
+        local.map((t) => row(t.tag, sizeMax(t.size), t.size, "<td>" + esc(t.context) + "</td><td>" + esc(t.input) + '</td><td class="faint">' + esc(t.updated) + "</td>", "", t.size === "-" || !parseSize(t.size) ? "cloud only" : "")).join("") +
         "</tbody></table></div>";
-      h += (cloud && local.length ? '<div class="faint" style="font-size:12px;">' + cloud + " cloud-only tags are hidden; they run on ollama.com, not on this GPU.</div>" : "") +
-        '<div class="faint" style="font-size:12px;">Size is the download size. A model fits fully on the GPU when its size plus context fits in the ' + (S.sys && S.sys.gpus && S.sys.gpus[0] ? (S.sys.gpus[0].vram_total_mb / 1024).toFixed(0) + " GB of" : "") + " VRAM; larger models spill to CPU and run much slower.</div>";
+      if (cloud && local.length) h += '<div class="faint" style="font-size:12px;">' + cloud + " cloud-only tags are hidden; they run on ollama.com, not on this GPU.</div>";
     }
+    h += '<div class="faint" style="font-size:12px;">Memory is an estimate: download size plus room for the context. A model that does not fit in VRAM spills to the CPU and runs much slower.</div>';
   }
-  el.innerHTML = h + "</div>";
+  el.innerHTML = '<div class="grid">' + h + "</div>";
 }
 
 /* ================= downloads (run on the server; the page only watches) ================= */
@@ -1172,7 +1280,7 @@ function bindChat() {
     const b = e.target.closest("[data-mact]"); if (!b || S.streaming) return;
     const msgs = chatOf(S.sel); const idx = +b.dataset.idx; const m = msgs[idx];
     if (b.dataset.mact === "copy") copyText(m.role === "assistant" ? splitThink(m).text : m.content);
-    if (b.dataset.mact === "regen") { msgs.pop(); sendChat(true); }
+    if (b.dataset.mact === "regen") { confirmLoadFor(S.sel).then((ok) => { if (ok) { msgs.pop(); sendChat(true, true); } }); }
     if (b.dataset.mact === "edit") { inp.value = m.content; S.pending = (m.images || []).slice(); msgs.splice(idx); renderAttachments(); renderChat(); autosize(); saveChats(); }
     if (b.dataset.mact === "del") { msgs.splice(idx, 1); saveChats(); renderChat(); }
   };
@@ -1221,7 +1329,7 @@ function renderChat() {
     if (S.raw[name] && caps.includes("vision")) sug = OCR_PROMPTS.map((p) => ["OCR · " + p[0], p[1]]);
     else if (caps.includes("vision")) sug.push(["Read an image", "Extract all text from the attached image as Markdown."]);
     sug.push(["Quick check", "Reply with exactly: OK"], ["Reasoning", "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?"], ["JSON output", "Return a JSON object with keys name, age and city for a fictional person. Output only JSON."], ["Code", "Write a Python function that checks whether a string is a palindrome, with two tests."]);
-    inner.innerHTML = '<div class="empty" style="padding-top:7vh;"><h3>Test ' + esc(name) + '</h3><div>Messages go straight to the model. Speed and token counts show under each reply.' + (loadedOf(name) ? "" : "<br>The model is not loaded yet; the first message loads it, which takes a few seconds.") + '</div><div class="suggestions">' +
+    inner.innerHTML = '<div class="empty" style="padding-top:7vh;"><h3>Test ' + esc(name) + '</h3><div>Messages go straight to the model. Speed and token counts show under each reply.' + (loadedOf(name) ? "" : "<br>The model is not loaded yet. When you send the first message, Corral asks before loading it.") + '</div><div class="suggestions">' +
       sug.slice(0, 4).map((s) => '<div class="suggestion card" data-prompt="' + esc(s[1]) + '"><b>' + esc(s[0]) + '</b><span class="muted">' + esc(s[1].slice(0, 70)) + (s[1].length > 70 ? "…" : "") + "</span></div>").join("") + "</div></div>";
     return;
   }
@@ -1250,10 +1358,23 @@ function buildOptions() {
   if (st.num_ctx) o.num_ctx = parseInt(st.num_ctx, 10); if (st.num_predict) o.num_predict = parseInt(st.num_predict, 10);
   if (st.seed !== "" && st.seed != null) o.seed = parseInt(st.seed, 10); return o;
 }
-async function sendChat(regen) {
+async function confirmLoadFor(model) {
+  if (loadedOf(model) || S.busy[model] === "load") return true;
+  const m = info(model); const B = gpuBudget(); const ctx = parseInt(S.settings.num_ctx, 10) || 4096;
+  let txt = model + " is not loaded. Loading it takes a few seconds";
+  if (m && m.size) {
+    const need = estNeed(m.size, ctx); const gone = unloadedBy(model, need);
+    txt += " and uses about " + fmtBytes(need) + " of VRAM" + (B ? " (" + fmtBytes(B.avail) + " available for models)" : "");
+    if (gone.length) txt += ". " + gone.map((L) => L.name).join(", ") + " will be unloaded";
+  }
+  return confirmBox("Load " + model + "?", txt + ". Load it and send your message?", "Load and send", false);
+}
+async function sendChat(regen, confirmed) {
   if (S.streaming) return; const model = S.sel; const msgs = chatOf(model);
   if (!regen) {
     const inp = $("chatInput"); const text = inp.value.trim(); if (!text && !S.pending.length) return;
+    if (!confirmed && !(await confirmLoadFor(model))) { inp.focus(); return; }
+    if (S.streaming || S.sel !== model) return;
     msgs.push({ role: "user", content: text, images: S.pending.length ? S.pending.slice() : undefined });
     inp.value = ""; inp.style.height = "auto"; S.pending = []; renderAttachments();
   }

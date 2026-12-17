@@ -26,7 +26,7 @@ Corral is for the person who looks after the server. If you want a chat app for 
 
 ### Find and download models
 
-Search the Ollama library or GGUF models on Hugging Face, compare sizes, context length and quantizations, and download with one click. Corral checks free disk space before a download and recommends Q4_K_M for Hugging Face models. Downloads run on the server in a queue, so they keep going after you close the browser. You can cancel a download, retry it, and it resumes from where it stopped.
+Search the Ollama library or GGUF models on Hugging Face, then sort and filter the results. Each model has its own page that lists every version with an estimate of whether it fits on this server's GPU at the context length you choose. Corral suggests the best version for your GPU, says which loaded model it would unload, and checks free disk space before a download. Downloads run on the server in a queue, so they keep going after you close the browser. You can cancel a download, retry it, and it resumes from where it stopped.
 
 ![Discover page: searching the Ollama library for gemma3 and choosing a version to download](docs/screenshots/discover.png)
 
