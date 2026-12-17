@@ -42,7 +42,7 @@ The top bar and the Server page show VRAM, GPU use and temperature, CPU, RAM and
 
 ### Connect your apps
 
-Each model has an API page with the base URLs, the model name, and documentation for the OpenAI-compatible and native Ollama endpoints. Examples come in curl, Python (requests and the OpenAI SDK), JavaScript and PHP, and **Try it** sends a real request from the page.
+Each model has an API page with the base URLs, the model name, and documentation for the OpenAI-compatible and native Ollama endpoints. Examples come in curl, Python (requests and the OpenAI SDK), JavaScript and PHP, and **Try it** sends a real request from the page. **API doc for AI agents** downloads the same reference as one Markdown file, written for that model, to give to an AI agent or paste into a prompt.
 
 ![API page for qwen3:4b: base URLs, endpoint list, OpenAI chat completions reference and a Try it button](docs/screenshots/api.png)
 
