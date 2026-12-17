@@ -1093,7 +1093,7 @@ function renderChatTab(body) {
     '<label class="field">Seed<input class="input sm" id="setSeed" type="number" placeholder="random" value="' + esc(st.seed) + '"></label>' +
     '<div class="faint" style="font-size:12px;">Context length and keep-loaded time are set at the top of the page and apply here too.</div><button class="btn sm" id="btnReset">Reset to defaults</button></aside></div>';
   bindChat(); renderChat(); renderComposerInfo(); setComposerBusy(!!S.streaming && S.streamingModel === name); renderChatNotice();
-  if (S.raw[name] == null) getShow(name).then((d) => { S.raw[name] = isRawTemplate(d.template); if (S.sel === name) { renderChatNotice(); renderChat(); } }, () => {});
+  if (S.raw[name] == null) getShow(name).then((d) => { S.raw[name] = !d.renderer && d.template_source !== "renderer_parser" && isRawTemplate(d.template); if (S.sel === name) { renderChatNotice(); renderChat(); } }, () => {});
   setTimeout(() => $("chatInput") && $("chatInput").focus(), 0);
 }
 function renderComposerInfo() { const st = S.settings; if ($("composerInfo")) $("composerInfo").textContent = "temp " + Number(st.temperature).toFixed(2) + (st.num_ctx ? " · ctx " + fmtNum(st.num_ctx) : "") + (st.system.trim() ? " · system prompt" : ""); }
