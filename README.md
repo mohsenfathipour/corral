@@ -18,7 +18,7 @@
 
 ![Corral models page: every installed Ollama model with size, quantization and capabilities, and live VRAM, GPU, CPU, RAM and disk usage in the top bar](docs/screenshots/models.png)
 
-Corral is a web UI for running an [Ollama](https://ollama.com) server, the way LM Studio works on a desktop. Run it on the machine that hosts Ollama and open it in a browser from anywhere on your network. It is one Python file and one HTML file, with no packages to install and no build step.
+Corral is a web UI for running an [Ollama](https://ollama.com) server, the way LM Studio works on a desktop. Run it on the machine that hosts Ollama and open it in a browser from anywhere on your network. It is one Python file and one HTML file, with no packages to install and no build step. It has a light and a dark theme; by default it follows your system setting, and the button at the top right switches it.
 
 Corral is for the person who looks after the server. If you want a chat app for end users, use a chat front end; Corral is where you decide which models that app can use.
 
