@@ -279,18 +279,22 @@ DISCOVER_LOCK = threading.Lock()
 WEB_UA = "corral-panel"
 
 
-def fetch_web(url, accept="text/html", timeout=20):
+def fetch_web(url, accept="text/html", timeout=20, hx=False):
+    key = url + ("|hx" if hx else "")
     with DISCOVER_LOCK:
-        hit = DISCOVER_CACHE.get(url)
+        hit = DISCOVER_CACHE.get(key)
         if hit and time.time() - hit[0] < DISCOVER_TTL:
             return hit[1]
-    req = urllib.request.Request(url, headers={"User-Agent": WEB_UA, "Accept": accept})
+    headers = {"User-Agent": WEB_UA, "Accept": accept}
+    if hx:
+        headers["HX-Request"] = "true"
+    req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         body = r.read().decode("utf-8", "replace")
     with DISCOVER_LOCK:
         if len(DISCOVER_CACHE) > 300:
             DISCOVER_CACHE.clear()
-        DISCOVER_CACHE[url] = (time.time(), body)
+        DISCOVER_CACHE[key] = (time.time(), body)
     return body
 
 
@@ -305,7 +309,7 @@ def parse_ollama_search(page):
         if not m:
             continue
         p = re.search(r"<p\b[^>]*>(.*?)</p>", li, re.S)
-        badges = re.findall(r'<span\s+class="[^"]*rounded-md[^"]*(indigo|blue)[^"]*"[^>]*>([^<]+)</span>', li)
+        badges = re.findall(r'<span\s+class="[^"]*rounded-md[^"]*(indigo|blue|cyan)[^"]*"[^>]*>([^<]+)</span>', li)
         dl = re.search(r'title="([\d,]+) downloads"', li)
         tags = re.search(r"<span\s*>(\d+) tags?</span>", li)
         upd = re.search(r'title="Updated ([^"]+)"', li)
@@ -314,6 +318,7 @@ def parse_ollama_search(page):
             "description": _strip_tags(p.group(1)) if p else "",
             "capabilities": [b[1].strip() for b in badges if b[0] == "indigo"],
             "sizes": [b[1].strip() for b in badges if b[0] == "blue"],
+            "cloud": any(b[0] == "cyan" and b[1].strip() == "cloud" for b in badges),
             "downloads": int(dl.group(1).replace(",", "")) if dl else None,
             "tag_count": int(tags.group(1)) if tags else None,
             "updated": upd.group(1) if upd else "",
@@ -346,10 +351,67 @@ QUANT_RE = re.compile(r"(?i)[-._](I?Q\d(?:_[A-Z0-9]+)*|BF16|F16|F32|MXFP4(?:_[A-
 SPLIT_RE = re.compile(r"(?i)-\d{5}-of-(\d{5})$")
 
 
-def hf_search(q):
-    url = "https://huggingface.co/api/models?" + urllib.parse.urlencode(
-        {"search": q, "filter": "gguf", "sort": "downloads", "direction": "-1", "limit": "40"})
-    items = json.loads(fetch_web(url, "application/json"))
+OLLAMA_SORTS = ("popular", "newest", "name", "context")
+OLLAMA_SERVER_CAPS = ("local", "vision", "tools", "thinking", "embedding", "decision")
+OLLAMA_CAPS = OLLAMA_SERVER_CAPS + ("audio",)
+OLLAMA_PAGE = 20
+
+
+def _updated_key(r):
+    try:
+        return time.mktime(time.strptime(r.get("updated", ""), "%B %d, %Y"))
+    except ValueError:
+        return 0
+
+
+def ollama_search(q, sort, caps, page):
+    """One page of ollama.com search. ollama.com returns nothing for a query combined with a
+    sort, so with a query the sort is applied here to the returned page."""
+    params = []
+    if q:
+        params.append(("q", q))
+    elif sort != "popular":
+        params.append(("o", sort))
+    params += [("c", c) for c in caps if c in OLLAMA_SERVER_CAPS]
+    results, raw, last = [], [], page
+    # Filters ollama.com cannot apply (audio) can leave a page nearly empty, so read ahead a few pages.
+    for last in range(page, page + 5):
+        qs = params + ([("page", str(last))] if last > 1 else [])
+        raw = parse_ollama_search(fetch_web("https://ollama.com/search?" + urllib.parse.urlencode(qs), hx=last > 1))
+        results += [r for r in raw
+                    if all(c in r["capabilities"] for c in caps if c != "local")
+                    and ("local" not in caps or r["sizes"] or not r["cloud"])]
+        if len(results) >= 10 or len(raw) < OLLAMA_PAGE:
+            break
+    note = ""
+    if q and sort == "newest":
+        results.sort(key=_updated_key, reverse=True)
+    elif q and sort == "name":
+        results.sort(key=lambda r: r["name"])
+    elif q and sort == "context":
+        note = "ollama.com cannot sort search results by context; showing them by popularity."
+    return {"results": results, "has_more": len(raw) >= OLLAMA_PAGE, "note": note, "page": last}
+
+
+HF_SORTS = {"trending": "trendingScore", "downloads": "downloads", "likes": "likes",
+            "newest": "createdAt", "updated": "lastModified"}
+HF_KINDS = {"text": "text-generation", "vision": "image-text-to-text", "audio": "audio-text-to-text",
+            "embedding": "feature-extraction", "multimodal": "any-to-any"}
+HF_PAGE, HF_MAX = 40, 200
+
+
+def hf_search(q, sort="downloads", kind="", page=1):
+    limit = min(HF_PAGE * page, HF_MAX)
+    params = {"filter": "gguf", "sort": HF_SORTS.get(sort, "downloads"), "direction": "-1", "limit": str(limit)}
+    if q:
+        params["search"] = q
+    if kind in HF_KINDS:
+        params["pipeline_tag"] = HF_KINDS[kind]
+    items = json.loads(fetch_web("https://huggingface.co/api/models?" + urllib.parse.urlencode(params), "application/json"))
+    return {"results": _hf_items(items), "has_more": len(items) >= limit and limit < HF_MAX, "note": ""}
+
+
+def _hf_items(items):
     return [{
         "name": it.get("id"),
         "downloads": it.get("downloads"),
@@ -624,12 +686,16 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/api/discover/search":
             source, term = q.get("source", "ollama"), q.get("q", "").strip()[:100]
             try:
+                page = max(1, min(int(q.get("page", "1") or 1), 20))
                 if source == "hf":
-                    results = hf_search(term or "gguf")
+                    out = hf_search(term, q.get("sort", "downloads"), q.get("kind", ""), page)
                 else:
-                    page = fetch_web("https://ollama.com/search?" + urllib.parse.urlencode({"q": term}) if term else "https://ollama.com/search")
-                    results = parse_ollama_search(page)
-                self._send_json(200, {"source": source, "results": results})
+                    sort = q.get("sort", "popular")
+                    caps = [c for c in q.get("caps", "").split(",") if c in OLLAMA_CAPS]
+                    out = ollama_search(term, sort if sort in OLLAMA_SORTS else "popular", caps, page)
+                out.setdefault("page", page)
+                out["source"] = source
+                self._send_json(200, out)
             except Exception as e:
                 self._send_json(502, {"detail": "Search failed ({}): {}".format("Hugging Face" if source == "hf" else "ollama.com", e)})
         elif path == "/api/discover/tags":

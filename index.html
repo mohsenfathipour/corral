@@ -144,6 +144,7 @@ details.box pre { margin: 0; padding: 12px; border-top: 1px solid var(--border);
 .disc-list { border-right: 1px solid var(--border); display: grid; grid-template-rows: auto 1fr; min-height: 0; }
 .disc-search { padding: 14px; display: grid; gap: 10px; border-bottom: 1px solid var(--border); }
 .disc-results { overflow-y: auto; min-height: 0; }
+.disc-filters { display: grid; gap: 8px; }
 .result { padding: 12px 16px; border-bottom: 1px solid var(--border); cursor: pointer; display: grid; gap: 5px; }
 .result:hover { background: var(--surface); }
 .result.sel { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
@@ -456,7 +457,7 @@ const S = {
   reqs: { items: [], after: 0 },
   codeLang: restore("codeLang", "curl"), showSettings: false,
   list: restore("list", { q: "", filter: "all", sort: "name" }),
-  disc: { source: restore("discSource", "ollama"), q: "", results: null, loading: false, error: null, seq: 0, sel: null, detail: null, dLoading: false, dError: null },
+  disc: { source: restore("discSource", "ollama"), q: "", sort: restore("discSort", { ollama: "popular", hf: "downloads" }), caps: restore("discCaps", ["local"]), kind: restore("discKind", ""), page: 1, hasMore: false, note: "", more: false, results: null, loading: false, error: null, seq: 0, sel: null, detail: null, dLoading: false, dError: null },
   downloads: [], raw: {},
 };
 if (S.log.filter.collapse == null) S.log.filter.collapse = true;
@@ -611,28 +612,63 @@ function renderModelRows() {
 
 /* ================= discover ================= */
 let discTimer = null;
+const DISC_SORTS = {
+  ollama: [["popular", "Popular"], ["newest", "Newest"], ["name", "Name A–Z"], ["context", "Largest context"]],
+  hf: [["trending", "Trending"], ["downloads", "Most downloaded"], ["likes", "Most liked"], ["newest", "Newest"], ["updated", "Recently updated"]],
+};
+const DISC_CAPS = [["local", "Runs on this GPU"], ["vision", "Vision"], ["tools", "Tools"], ["thinking", "Thinking"], ["audio", "Audio"], ["embedding", "Embedding"], ["decision", "Decision"]];
+const DISC_KINDS = [["", "All"], ["text", "Text"], ["vision", "Vision"], ["audio", "Audio"], ["embedding", "Embedding"], ["multimodal", "Multimodal"]];
+function discFiltersHtml() {
+  const D = S.disc; const src = D.source;
+  const sorts = DISC_SORTS[src].map((o) => '<option value="' + o[0] + '"' + (D.sort[src] === o[0] ? " selected" : "") + ">" + o[1] + "</option>").join("");
+  const chips = src === "hf"
+    ? DISC_KINDS.map((k) => '<span class="chip' + (D.kind === k[0] ? " on" : "") + '" data-kind="' + k[0] + '">' + k[1] + "</span>").join("")
+    : DISC_CAPS.map((c) => '<span class="chip' + (D.caps.includes(c[0]) ? " on" : "") + '" data-cap="' + c[0] + '"' + (c[0] === "local" ? ' title="Hide models that run only on Ollama\'s cloud"' : "") + ">" + c[1] + "</span>").join("");
+  return '<div class="row" style="flex-wrap:nowrap;gap:8px;"><span class="faint" style="font-size:12px;">Sort</span><select class="select sm" id="discSort" style="flex:1;padding-right:28px;">' + sorts + "</select></div>" +
+    '<div class="chips" id="discChips">' + chips + "</div>";
+}
+function bindDiscFilters() {
+  const D = S.disc;
+  $("discSort").onchange = (e) => { D.sort[D.source] = e.target.value; store("discSort", D.sort); discSearch(); };
+  $("discChips").onclick = (e) => {
+    const c = e.target.closest("[data-cap],[data-kind]"); if (!c) return;
+    if (c.dataset.kind != null) { D.kind = c.dataset.kind; store("discKind", D.kind); }
+    else { const k = c.dataset.cap; D.caps = D.caps.includes(k) ? D.caps.filter((x) => x !== k) : D.caps.concat(k); store("discCaps", D.caps); }
+    $("discFilters").innerHTML = discFiltersHtml(); bindDiscFilters(); discSearch();
+  };
+}
 function renderDiscover() {
   const D = S.disc;
   $("main").innerHTML = '<div class="page-head" style="padding-bottom:14px;"><div><div class="page-title">Discover</div><div class="detail-state">Search the Ollama library or GGUF models on Hugging Face, pick a size and download it to this server.</div></div><span class="spacer"></span><span class="muted" id="discDisk" style="font-size:12.5px;"></span></div><div></div>' +
     '<div class="disc"><div class="disc-list"><div class="disc-search"><div class="seg" id="discSrc"><button data-src="ollama"' + (D.source === "ollama" ? ' class="on"' : "") + '>Ollama library</button><button data-src="hf"' + (D.source === "hf" ? ' class="on"' : "") + ">Hugging Face GGUF</button></div>" +
     '<input class="input" id="discQ" placeholder="' + (D.source === "hf" ? "e.g. qwen3 8b, gemma 3, bge-m3" : "e.g. qwen, gemma, embed, ocr") + '" value="' + esc(D.q) + '" />' +
-    '<div class="row" style="flex-wrap:nowrap;"><input class="input sm mono" id="discExact" placeholder="or pull an exact name, e.g. qwen3:8b" style="flex:1;min-width:0;" /><button class="btn sm" id="discExactBtn">' + ICON_DL + "Pull</button></div></div>" +
+    '<div class="row" style="flex-wrap:nowrap;"><input class="input sm mono" id="discExact" placeholder="or pull an exact name, e.g. qwen3:8b" style="flex:1;min-width:0;" /><button class="btn sm" id="discExactBtn">' + ICON_DL + "Pull</button></div>" +
+    '<div class="disc-filters" id="discFilters">' + discFiltersHtml() + "</div></div>" +
     '<div class="disc-results" id="discResults"></div></div><div class="disc-detail" id="discDetail"></div></div>';
   $("discSrc").onclick = (e) => { const b = e.target.closest("[data-src]"); if (!b || b.dataset.src === D.source) return; D.source = b.dataset.src; store("discSource", D.source); D.results = null; D.sel = null; D.detail = null; renderDiscover(); };
   $("discQ").oninput = (e) => { D.q = e.target.value; clearTimeout(discTimer); discTimer = setTimeout(discSearch, 450); };
   $("discQ").onkeydown = (e) => { if (e.key === "Enter") { clearTimeout(discTimer); discSearch(); } };
   const exact = () => { const v = $("discExact").value.trim(); if (v) { startDownload(v); $("discExact").value = ""; } };
   $("discExactBtn").onclick = exact; $("discExact").onkeydown = (e) => { if (e.key === "Enter") exact(); };
-  $("discResults").onclick = (e) => { const r = e.target.closest("[data-res]"); if (r) openResult(r.dataset.res); };
+  $("discResults").onclick = (e) => { if (e.target.closest("#discMore")) { discSearch(true); return; } const r = e.target.closest("[data-res]"); if (r) openResult(r.dataset.res); };
+  bindDiscFilters();
   renderDiscResults(); renderDiscDetail();
   if (D.results == null && !D.loading) discSearch();
   setTimeout(() => $("discQ") && $("discQ").focus(), 0);
 }
-async function discSearch() {
-  const D = S.disc; const seq = ++D.seq; D.loading = true; D.error = null; renderDiscResults();
-  try { const r = await api("/api/discover/search?source=" + D.source + "&q=" + encodeURIComponent(D.q.trim())); if (seq !== D.seq) return; D.results = r.results; }
-  catch (e) { if (seq !== D.seq) return; D.error = e.message; D.results = []; }
-  D.loading = false; renderDiscResults();
+async function discSearch(more) {
+  const D = S.disc; const seq = ++D.seq; const page = more ? D.page + 1 : 1;
+  D.loading = true; D.more = !!more; D.error = null; if (!more) { D.results = null; } renderDiscResults();
+  const src = D.source;
+  const qs = "source=" + src + "&q=" + encodeURIComponent(D.q.trim()) + "&sort=" + D.sort[src] + "&page=" + page +
+    (src === "hf" ? "&kind=" + D.kind : "&caps=" + D.caps.join(","));
+  try {
+    const r = await api("/api/discover/search?" + qs); if (seq !== D.seq) return;
+    if (more && src === "ollama") { const seen = new Set(D.results.map((x) => x.name)); D.results = D.results.concat(r.results.filter((x) => !seen.has(x.name))); }
+    else D.results = r.results;
+    D.page = r.page || page; D.hasMore = r.has_more; D.note = r.note || "";
+  } catch (e) { if (seq !== D.seq) return; D.error = e.message; if (!more) D.results = []; }
+  D.loading = false; D.more = false; renderDiscResults();
 }
 function installedOfRepo(name, source) {
   const pre = (source === "hf" ? "hf.co/" + name : name).toLowerCase() + ":";
@@ -642,16 +678,23 @@ function renderDiscResults() {
   const el = $("discResults"); if (!el) return; const D = S.disc;
   if (D.loading && !D.results) { el.innerHTML = '<div class="empty"><span class="spinner"></span></div>'; return; }
   if (D.error) { el.innerHTML = '<div class="msg-error" style="margin:14px;">' + esc(D.error) + "</div>"; return; }
-  if (!D.results || !D.results.length) { el.innerHTML = '<div class="empty">' + (D.loading ? '<span class="spinner"></span>' : "No models found.") + "</div>"; return; }
-  el.innerHTML = (D.loading ? '<div class="faint" style="padding:6px 16px;font-size:12px;"><span class="spinner" style="width:10px;height:10px;"></span> searching…</div>' : "") +
-    (D.q.trim() ? "" : '<div class="faint" style="padding:8px 16px 0;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;">' + (D.source === "hf" ? "Most downloaded GGUF" : "Popular") + "</div>") +
+  if (!D.results || !D.results.length) {
+    if (D.loading) { el.innerHTML = '<div class="empty"><span class="spinner"></span></div>'; return; }
+    const filtered = D.source === "hf" ? !!D.kind : D.caps.some((c) => c !== "local");
+    el.innerHTML = '<div class="empty">No models found.' + (filtered ? "<br>Try fewer filters." : "") + (D.hasMore ? '<br><button class="btn sm" id="discMore" style="margin-top:10px;">Load more</button>' : "") + "</div>"; return;
+  }
+  const sortLabel = (DISC_SORTS[D.source].find((o) => o[0] === D.sort[D.source]) || [0, ""])[1];
+  el.innerHTML = (D.loading && !D.more ? '<div class="faint" style="padding:6px 16px;font-size:12px;"><span class="spinner" style="width:10px;height:10px;"></span> searching…</div>' : "") +
+    '<div class="faint" style="padding:8px 16px 0;font-size:11.5px;text-transform:uppercase;letter-spacing:.6px;">' + esc(sortLabel) + " · " + D.results.length + (D.hasMore ? "+" : "") + " models</div>" +
+    (D.note ? '<div class="faint" style="padding:4px 16px 0;font-size:12px;">' + esc(D.note) + "</div>" : "") +
     D.results.map((r) => {
       const inst = installedOfRepo(r.name, D.source).length;
       const meta = [r.downloads != null ? "↓ " + fmtCount(r.downloads) : "", r.likes != null ? "♥ " + fmtCount(r.likes) : "", r.tag_count ? r.tag_count + " tags" : "", r.updated ? (D.source === "hf" ? ago(r.updated) : "updated " + r.updated) : ""].filter(Boolean).map(esc).join(" · ");
       return '<div class="result' + (D.sel === r.name ? " sel" : "") + '" data-res="' + esc(r.name) + '"><div class="row" style="flex-wrap:nowrap;"><span class="rn" style="flex:1;">' + esc(r.name) + "</span>" + (inst ? '<span class="badge ok">' + inst + " installed</span>" : "") + "</div>" +
         (r.description ? '<div class="rd">' + esc(r.description) + "</div>" : "") +
-        '<div class="rm">' + capBadges(r.capabilities) + (r.sizes || []).map((s) => '<span class="badge">' + esc(s) + "</span>").join("") + "<span>" + meta + "</span></div></div>";
-    }).join("");
+        '<div class="rm">' + capBadges(r.capabilities) + (r.sizes || []).map((s) => '<span class="badge">' + esc(s) + "</span>").join("") + (r.cloud && !(r.sizes || []).length ? '<span class="badge" title="Runs on ollama.com, not on this GPU">cloud only</span>' : "") + "<span>" + meta + "</span></div></div>";
+    }).join("") +
+    (D.hasMore ? '<div style="padding:12px 16px;"><button class="btn sm" id="discMore" style="width:100%;justify-content:center;"' + (D.loading ? " disabled" : "") + ">" + (D.loading && D.more ? '<span class="spinner" style="width:10px;height:10px;"></span> Loading…' : "Load more") + "</button></div>" : "");
 }
 async function openResult(name) {
   const D = S.disc; D.sel = name; D.detail = null; D.dError = null; D.dLoading = true;
@@ -693,9 +736,11 @@ function renderDiscDetail() {
         "</tbody></table></div><div class=\"faint\" style=\"font-size:12px;\">Q4_K_M is a good balance of size and quality. Q8_0 is closer to the original but twice the size. Below Q4, quality drops noticeably. Size here is the download size; it needs about that much VRAM plus room for the context.</div>";
     } else {
       const local = tags.filter((t) => !t.cloud); const cloud = tags.length - local.length;
-      h += '<div class="card"><table class="vt"><thead><tr><th>Tag</th><th class="num">Size</th><th>Context</th><th>Input</th><th>Updated</th><th></th></tr></thead><tbody>' +
+      if (!local.length && cloud) h += '<div class="card card-pad"><b>' + esc(r.name) + ' runs only on Ollama\'s cloud.</b> <span class="muted">There is no version to download to this GPU. Turn on "Runs on this GPU" in the filters to hide models like this.</span></div>';
+      else h += '<div class="card"><table class="vt"><thead><tr><th>Tag</th><th class="num">Size</th><th>Context</th><th>Input</th><th>Updated</th><th></th></tr></thead><tbody>' +
         local.map((t) => row(t.tag, parseSize(t.size), t.size, "<td>" + esc(t.context) + "</td><td>" + esc(t.input) + '</td><td class="faint">' + esc(t.updated) + "</td>", "", t.size === "-" || !parseSize(t.size) ? "cloud only" : "")).join("") +
-        "</tbody></table></div>" + (cloud ? '<div class="faint" style="font-size:12px;">' + cloud + " cloud-only tags are hidden; they run on ollama.com, not on this GPU.</div>" : "") +
+        "</tbody></table></div>";
+      h += (cloud && local.length ? '<div class="faint" style="font-size:12px;">' + cloud + " cloud-only tags are hidden; they run on ollama.com, not on this GPU.</div>" : "") +
         '<div class="faint" style="font-size:12px;">Size is the download size. A model fits fully on the GPU when its size plus context fits in the ' + (S.sys && S.sys.gpus && S.sys.gpus[0] ? (S.sys.gpus[0].vram_total_mb / 1024).toFixed(0) + " GB of" : "") + " VRAM; larger models spill to CPU and run much slower.</div>";
     }
   }
