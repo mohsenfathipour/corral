@@ -5,7 +5,9 @@ import html
 import json
 import re
 import os
+import pwd
 import shutil
+import socket
 import socketserver
 import subprocess
 import sys
@@ -257,21 +259,156 @@ def read_gpus():
 OLLAMA_ENV_CACHE = [0.0, None]
 
 
-def ollama_max_loaded():
-    """OLLAMA_MAX_LOADED_MODELS from the Ollama unit, or None when unset or unreadable."""
-    if time.time() - OLLAMA_ENV_CACHE[0] < 60:
+def ollama_unit_env():
+    """OLLAMA_* variables set on the Ollama systemd unit; {} when unreadable."""
+    if time.time() - OLLAMA_ENV_CACHE[0] < 60 and OLLAMA_ENV_CACHE[1] is not None:
         return OLLAMA_ENV_CACHE[1]
-    value = None
+    env = {}
     try:
         proc = subprocess.run(["systemctl", "show", OLLAMA_SERVICE, "--property=Environment"],
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, universal_newlines=True, timeout=5)
-        m = re.search(r"\bOLLAMA_MAX_LOADED_MODELS=(\d+)", proc.stdout)
-        if m:
-            value = int(m.group(1))
+        for k, v in re.findall(r"\b(OLLAMA_[A-Z0-9_]+)=(\S*)", proc.stdout):
+            env[k] = v
     except Exception:
-        value = None
-    OLLAMA_ENV_CACHE[0], OLLAMA_ENV_CACHE[1] = time.time(), value
-    return value
+        env = {}
+    OLLAMA_ENV_CACHE[0], OLLAMA_ENV_CACHE[1] = time.time(), env
+    return env
+
+
+def ollama_max_loaded():
+    v = ollama_unit_env().get("OLLAMA_MAX_LOADED_MODELS", "")
+    return int(v) if v.isdigit() else None
+
+
+def read_text(path):
+    try:
+        with open(path, "r") as f:
+            return f.read().strip()
+    except Exception:
+        return ""
+
+
+def run_text(cmd, timeout=5):
+    try:
+        return subprocess.check_output(cmd, stderr=subprocess.DEVNULL, timeout=timeout).decode("utf-8", errors="ignore")
+    except Exception:
+        return ""
+
+
+SERVER_INFO_CACHE = [0.0, None]
+REAL_FS = ("xfs", "ext4", "ext3", "ext2", "btrfs", "zfs", "vfat", "f2fs", "nfs", "nfs4", "cifs", "ntfs", "fuseblk")
+VIRTUAL_NET = ("lo", "veth", "docker", "br-", "virbr", "cni", "flannel", "tun", "tap")
+
+
+def get_server_info():
+    if SERVER_INFO_CACHE[1] is not None and time.time() - SERVER_INFO_CACHE[0] < 300:
+        info = dict(SERVER_INFO_CACHE[1])
+    else:
+        info = build_server_info()
+        SERVER_INFO_CACHE[0], SERVER_INFO_CACHE[1] = time.time(), info
+        info = dict(info)
+    up = read_text("/proc/uptime").split()
+    info["uptime_s"] = float(up[0]) if up else None
+    return info
+
+
+def build_server_info():
+    osr = {}
+    for line in read_text("/etc/os-release").splitlines():
+        if "=" in line:
+            k, v = line.split("=", 1)
+            osr[k] = v.strip().strip('"')
+    un = os.uname()
+
+    cpu = {"model": "", "threads": os.cpu_count() or 0}
+    lscpu = {}
+    for line in run_text(["lscpu"]).splitlines():
+        if ":" in line:
+            k, v = line.split(":", 1)
+            lscpu[k.strip()] = v.strip()
+    cpu["model"] = lscpu.get("Model name") or next((l.split(":", 1)[1].strip() for l in read_text("/proc/cpuinfo").splitlines() if l.startswith("model name")), "")
+    try:
+        cpu["sockets"] = int(lscpu.get("Socket(s)", "0"))
+        cpu["cores"] = int(lscpu.get("Core(s) per socket", "0")) * max(1, cpu["sockets"])
+    except ValueError:
+        pass
+    try:
+        cpu["max_mhz"] = float(lscpu.get("CPU max MHz", "")) or None
+    except ValueError:
+        cpu["max_mhz"] = None
+    cpu["l3"] = lscpu.get("L3 cache", "")
+    cpu["arch"] = un.machine
+
+    mem = {}
+    for line in read_text("/proc/meminfo").splitlines():
+        parts = line.split(":")
+        if len(parts) == 2 and parts[0] in ("MemTotal", "SwapTotal"):
+            mem[parts[0]] = int(parts[1].split()[0]) * 1024
+
+    gpus = []
+    out = run_text(["nvidia-smi", "--query-gpu=index,name,driver_version,vbios_version,pcie.link.gen.max,pcie.link.width.max,memory.total,power.limit,clocks.max.sm,compute_cap",
+                    "--format=csv,noheader,nounits"])
+    cuda = ""
+    m = re.search(r"CUDA Version:\s*([\d.]+)", run_text(["nvidia-smi"]))
+    if m:
+        cuda = m.group(1)
+    for line in out.strip().splitlines():
+        c = [x.strip() for x in line.split(",")]
+        if len(c) >= 10:
+            gpus.append({"index": c[0], "name": c[1], "driver": c[2], "vbios": c[3], "pcie": "Gen {} x{}".format(c[4], c[5]),
+                         "vram_mb": c[6], "power_limit_w": c[7], "max_sm_mhz": c[8], "compute_cap": c[9], "cuda": cuda})
+
+    models_dir = ollama_unit_env().get("OLLAMA_MODELS")
+    if not models_dir:
+        user = run_text(["systemctl", "show", OLLAMA_SERVICE, "--property=User", "--value"]).strip() or "root"
+        try:
+            models_dir = os.path.join(pwd.getpwnam(user).pw_dir, ".ollama", "models")
+        except KeyError:
+            models_dir = "/usr/share/ollama/.ollama/models"
+    disks, seen = [], set()
+    for line in read_text("/proc/mounts").splitlines():
+        p = line.split()
+        if len(p) < 3 or p[2] not in REAL_FS or p[0] in seen:
+            continue
+        mnt = p[1].replace("\\040", " ")
+        if mnt.startswith(("/var/lib/docker", "/snap", "/run")):
+            continue
+        seen.add(p[0])
+        try:
+            du = shutil.disk_usage(mnt)
+        except Exception:
+            continue
+        disks.append({"mount": mnt, "device": p[0], "fs": p[2], "total": du.total, "used": du.used, "free": du.free})
+    best = ""
+    for d in disks:
+        if (models_dir == d["mount"] or models_dir.startswith(d["mount"].rstrip("/") + "/")) and len(d["mount"]) > len(best):
+            best = d["mount"]
+    for d in disks:
+        d["models"] = d["mount"] == best
+
+    net = []
+    for line in run_text(["ip", "-4", "-o", "addr"]).splitlines():
+        p = line.split()
+        if len(p) >= 4 and not p[1].startswith(VIRTUAL_NET):
+            net.append({"iface": p[1], "addr": p[3]})
+
+    return {
+        "hostname": socket.gethostname(),
+        "os": osr.get("PRETTY_NAME") or un.sysname,
+        "kernel": un.release,
+        "board": " ".join(x for x in (read_text("/sys/class/dmi/id/board_vendor"), read_text("/sys/class/dmi/id/board_name")) if x),
+        "cpu": cpu,
+        "ram_total_bytes": mem.get("MemTotal", 0),
+        "swap_total_bytes": mem.get("SwapTotal", 0),
+        "gpus": gpus,
+        "disks": disks,
+        "models_dir": models_dir,
+        "net": net,
+        "ollama_version": get_version(),
+        "ollama_url": OLLAMA_URL,
+        "ollama_env": ollama_unit_env(),
+        "python": sys.version.split()[0],
+    }
 
 
 def get_system_stats():
@@ -686,6 +823,11 @@ class Handler(BaseHTTPRequestHandler):
                 })
             except Exception as e:
                 self._send_json(502, {"detail": "Cannot reach Ollama at {}: {}".format(OLLAMA_URL, e)})
+        elif path == "/api/server-info":
+            try:
+                self._send_json(200, get_server_info())
+            except Exception as e:
+                self._send_json(500, {"detail": str(e)})
         elif path == "/api/system":
             try:
                 self._send_json(200, get_system_stats())
