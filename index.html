@@ -596,7 +596,7 @@ function renderResStrip() {
   const dp = s.disk_total_bytes ? Math.round((s.disk_used_bytes / s.disk_total_bytes) * 100) : 0;
   h += chip("CPU", Math.round(s.cpu_pct || 0) + "%", Math.round(s.cpu_pct || 0), "Load " + (s.load || []).join(" / "), "opt");
   h += chip("RAM", fmtBytes(s.ram_used_bytes) + " / " + fmtBytes(s.ram_total_bytes), rp, "", "opt");
-  h += chip("Disk", fmtBytes(s.disk_free_bytes) + " free", dp, fmtBytes(s.disk_used_bytes) + " used of " + fmtBytes(s.disk_total_bytes));
+  h += chip("Disk", fmtBytes(s.disk_free_bytes) + " free", dp, (s.disk_mount ? s.disk_mount + " (Ollama models): " : "") + fmtBytes(s.disk_used_bytes) + " used of " + fmtBytes(s.disk_total_bytes));
   $("resStrip").innerHTML = h;
 }
 
@@ -788,7 +788,7 @@ async function loadDiscDetail(o) {
   D.dLoading = false; renderDiscDetail(true);
 }
 function renderDiscDetail(force) {
-  if ($("discDisk")) $("discDisk").textContent = S.sys ? fmtBytes(S.sys.disk_free_bytes) + " free on disk" : "";
+  if ($("discDisk")) $("discDisk").textContent = S.sys ? fmtBytes(S.sys.disk_free_bytes) + " free on " + (S.sys.disk_mount || "disk") : "";
   const D = S.disc; if (!D.open || !$("discVersions")) return;
   const B = gpuBudget(); const ctx = discCtx();
   const sig = JSON.stringify([S.models.map((m) => m.name), S.loaded.map((L) => L.name + L.size_vram), S.downloads.filter(isActive).map((x) => x.name), B ? [Math.round(B.avail / 2e8), Math.round(B.ram / 1e9)] : 0, S.sys ? Math.round(S.sys.disk_free_bytes / 1e8) : 0, ctx, D.dLoading, D.dError, !!D.detail]);
@@ -1148,7 +1148,9 @@ function renderMetrics() {
   const rp = s.ram_total_bytes ? Math.round((s.ram_used_bytes / s.ram_total_bytes) * 100) : 0; const dp = s.disk_total_bytes ? Math.round((s.disk_used_bytes / s.disk_total_bytes) * 100) : 0;
   h += metric("CPU", Math.round(s.cpu_pct || 0) + "<small>%</small>", "<span>Load " + (s.load || []).join(" · ") + "</span><span>" + s.cpu_cores + " threads</span>", null, S.hist.cpu, "#60a5fa");
   h += metric("Memory", fmtBytes(s.ram_used_bytes) + " <small>/ " + fmtBytes(s.ram_total_bytes) + "</small>", "<span>" + rp + "% used</span><span>" + fmtBytes(s.ram_avail_bytes) + " free</span>", rp, S.hist.ram, "#fbbf24");
-  h += metric("Disk (/)", fmtBytes(s.disk_free_bytes) + " <small>free</small>", "<span>" + dp + "% used</span><span>" + fmtBytes(s.disk_total_bytes) + " total</span>", dp);
+  const disks = s.disks && s.disks.length ? s.disks : [{ mount: s.disk_mount || "/", total: s.disk_total_bytes, used: s.disk_used_bytes, free: s.disk_free_bytes, models: true }];
+  disks.forEach((d) => { const p = d.total ? Math.round((d.used / d.total) * 100) : 0;
+    h += metric("Disk " + esc(d.mount) + (d.models ? ' <span class="badge vision" style="margin-left:4px;">models</span>' : ""), fmtBytes(d.free) + " <small>free</small>", "<span>" + p + "% used</span><span>" + fmtBytes(d.total) + " total</span>", p); });
   el.innerHTML = h;
 }
 function renderServerLoaded() {

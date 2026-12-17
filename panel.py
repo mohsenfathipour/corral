@@ -296,6 +296,7 @@ def run_text(cmd, timeout=5):
 
 
 SERVER_INFO_CACHE = [0.0, None]
+MODELS_DIR_CACHE = [0.0, None]
 REAL_FS = ("xfs", "ext4", "ext3", "ext2", "btrfs", "zfs", "vfat", "f2fs", "nfs", "nfs4", "cifs", "ntfs", "fuseblk")
 VIRTUAL_NET = ("lo", "veth", "docker", "br-", "virbr", "cni", "flannel", "tun", "tap")
 
@@ -310,6 +311,45 @@ def get_server_info():
     up = read_text("/proc/uptime").split()
     info["uptime_s"] = float(up[0]) if up else None
     return info
+
+
+def get_models_dir():
+    """Where Ollama saves models: OLLAMA_MODELS, else ~/.ollama/models of the unit's user."""
+    models_dir = ollama_unit_env().get("OLLAMA_MODELS")
+    if models_dir:
+        return models_dir
+    if MODELS_DIR_CACHE[1] is None or time.time() - MODELS_DIR_CACHE[0] > 300:
+        user = run_text(["systemctl", "show", OLLAMA_SERVICE, "--property=User", "--value"]).strip() or "root"
+        try:
+            MODELS_DIR_CACHE[1] = os.path.join(pwd.getpwnam(user).pw_dir, ".ollama", "models")
+        except KeyError:
+            MODELS_DIR_CACHE[1] = "/usr/share/ollama/.ollama/models"
+        MODELS_DIR_CACHE[0] = time.time()
+    return MODELS_DIR_CACHE[1]
+
+
+def list_disks(models_dir):
+    disks, seen = [], set()
+    for line in read_text("/proc/mounts").splitlines():
+        p = line.split()
+        if len(p) < 3 or p[2] not in REAL_FS or p[0] in seen:
+            continue
+        mnt = p[1].replace("\\040", " ")
+        if mnt.startswith(("/var/lib/docker", "/snap", "/run")):
+            continue
+        seen.add(p[0])
+        try:
+            du = shutil.disk_usage(mnt)
+        except Exception:
+            continue
+        disks.append({"mount": mnt, "device": p[0], "fs": p[2], "total": du.total, "used": du.used, "free": du.free})
+    best = ""
+    for d in disks:
+        if (models_dir == d["mount"] or models_dir.startswith(d["mount"].rstrip("/") + "/")) and len(d["mount"]) > len(best):
+            best = d["mount"]
+    for d in disks:
+        d["models"] = d["mount"] == best
+    return disks
 
 
 def build_server_info():
@@ -358,33 +398,8 @@ def build_server_info():
             gpus.append({"index": c[0], "name": c[1], "driver": c[2], "vbios": c[3], "pcie": "Gen {} x{}".format(c[4], c[5]),
                          "vram_mb": c[6], "power_limit_w": c[7], "max_sm_mhz": c[8], "compute_cap": c[9], "cuda": cuda})
 
-    models_dir = ollama_unit_env().get("OLLAMA_MODELS")
-    if not models_dir:
-        user = run_text(["systemctl", "show", OLLAMA_SERVICE, "--property=User", "--value"]).strip() or "root"
-        try:
-            models_dir = os.path.join(pwd.getpwnam(user).pw_dir, ".ollama", "models")
-        except KeyError:
-            models_dir = "/usr/share/ollama/.ollama/models"
-    disks, seen = [], set()
-    for line in read_text("/proc/mounts").splitlines():
-        p = line.split()
-        if len(p) < 3 or p[2] not in REAL_FS or p[0] in seen:
-            continue
-        mnt = p[1].replace("\\040", " ")
-        if mnt.startswith(("/var/lib/docker", "/snap", "/run")):
-            continue
-        seen.add(p[0])
-        try:
-            du = shutil.disk_usage(mnt)
-        except Exception:
-            continue
-        disks.append({"mount": mnt, "device": p[0], "fs": p[2], "total": du.total, "used": du.used, "free": du.free})
-    best = ""
-    for d in disks:
-        if (models_dir == d["mount"] or models_dir.startswith(d["mount"].rstrip("/") + "/")) and len(d["mount"]) > len(best):
-            best = d["mount"]
-    for d in disks:
-        d["models"] = d["mount"] == best
+    models_dir = get_models_dir()
+    disks = list_disks(models_dir)
 
     net = []
     for line in run_text(["ip", "-4", "-o", "addr"]).splitlines():
@@ -413,7 +428,11 @@ def build_server_info():
 
 def get_system_stats():
     ram_tot, ram_used, ram_avail = read_mem_info()
-    du = shutil.disk_usage("/")
+    disks = list_disks(get_models_dir())
+    md = next((d for d in disks if d["models"]), None) or next((d for d in disks if d["mount"] == "/"), None)
+    if md is None:
+        du = shutil.disk_usage("/")
+        md = {"mount": "/", "total": du.total, "used": du.used, "free": du.free}
     load = os.getloadavg() if hasattr(os, "getloadavg") else (0.0, 0.0, 0.0)
     return {
         "gpus": read_gpus(),
@@ -423,9 +442,11 @@ def get_system_stats():
         "ram_total_bytes": ram_tot,
         "ram_used_bytes": ram_used,
         "ram_avail_bytes": ram_avail,
-        "disk_total_bytes": du.total,
-        "disk_used_bytes": du.used,
-        "disk_free_bytes": du.free,
+        "disk_mount": md["mount"],
+        "disk_total_bytes": md["total"],
+        "disk_used_bytes": md["used"],
+        "disk_free_bytes": md["free"],
+        "disks": disks,
         "max_loaded": ollama_max_loaded(),
         "time": time.time(),
     }
