@@ -455,7 +455,7 @@ const S = {
   codeLang: restore("codeLang", "curl"), showSettings: false,
   list: restore("list", { q: "", filter: "all", sort: "name" }),
   disc: { source: restore("discSource", "ollama"), q: "", results: null, loading: false, error: null, seq: 0, sel: null, detail: null, dLoading: false, dError: null },
-  downloads: [],
+  downloads: [], raw: {},
 };
 if (S.log.filter.collapse == null) S.log.filter.collapse = true;
 const info = (n) => S.models.find((m) => m.name === n);
@@ -1056,6 +1056,21 @@ async function sendTry() {
 
 /* ================= chat ================= */
 const chatOf = (n) => (S.chats[n] = S.chats[n] || []);
+const isRawTemplate = (t) => !/\.Messages/.test(t || "") && !/<\|im_start\|>|<start_of_turn>|\[INST\]|<\|user\|>|<\|start_header_id\|>|\buser\b|\bassistant\b/i.test(t || "");
+const OCR_PROMPTS = [["Plain text", "Free OCR."], ["Markdown", "<|grounding|>Convert the document to markdown."], ["Layout", "<|grounding|>Given the layout of the image."]];
+function looping(text) {
+  if (text.length < 1500) return false;
+  const tail = text.slice(-120).trim(); if (tail.length < 40) return false;
+  return text.slice(-4000).split(tail).length - 1 >= 5;
+}
+function renderChatNotice() {
+  const el = $("chatNotice"); if (!el) return; const name = S.sel;
+  if (!S.raw[name]) { el.innerHTML = ""; return; }
+  const vision = capsOf(name).includes("vision");
+  el.innerHTML = '<div class="card card-pad" style="max-width:860px;margin:0 auto 8px;border-color:rgba(251,191,36,.35);font-size:13px;"><b style="color:var(--warn);">' + esc(name) + " is not a chat model.</b> <span class=\"muted\">Its template has no chat turns, so it cannot hold a conversation. Each message is sent on its own as a plain prompt, without the earlier messages." +
+    (vision ? " It reads images: attach one and use an OCR prompt.</span><div class=\"chips\" style=\"margin-top:8px;\">" + OCR_PROMPTS.map((p) => '<span class="chip" data-ocr="' + esc(p[1]) + '">' + esc(p[0]) + ': <span class="mono">' + esc(p[1]) + "</span></span>").join("") + "</div>" : "</span>") + "</div>";
+  el.onclick = (e) => { const c = e.target.closest("[data-ocr]"); if (c) { $("chatInput").value = c.dataset.ocr; $("chatInput").focus(); } };
+}
 function saveChats() {
   if (store("chats", S.chats)) return;
   const slim = {}; Object.keys(S.chats).forEach((k) => { slim[k] = S.chats[k].map((m) => Object.assign({}, m, m.images && m.images.length ? { images: [], imagesDropped: m.images.length } : {})); });
@@ -1065,7 +1080,7 @@ function renderChatTab(body) {
   const name = S.sel; const caps = capsOf(name); const st = S.settings;
   body.style.overflow = "hidden";
   body.innerHTML = '<div class="chat-tab"><div class="chat-main"><div class="chat-scroll" id="chatScroll"><div class="chat-inner" id="chatInner"></div></div>' +
-    '<div class="composer-wrap"><div class="composer" id="composer"><div class="attach-list" id="attachList"></div><textarea id="chatInput" rows="1" placeholder="Send a test message to ' + esc(name) + '…"></textarea>' +
+    '<div class="composer-wrap"><div id="chatNotice"></div><div class="composer" id="composer"><div class="attach-list" id="attachList"></div><textarea id="chatInput" rows="1" placeholder="Send a test message to ' + esc(name) + '…"></textarea>' +
     '<div class="composer-bar">' + (caps.includes("vision") ? '<button class="btn ghost sm" id="btnAttach" title="Attach image">+ Image</button><input type="file" id="fileInput" accept="image/*" multiple hidden />' : "") +
     (caps.includes("thinking") ? '<span class="toggle' + (st.think ? " on" : "") + '" id="thinkToggle" title="Let the model reason before answering">Think</span>' : "") +
     '<button class="btn ghost sm" id="btnChatSettings">Settings</button><button class="btn ghost sm" id="btnClear">Clear</button><div class="spacer"></div><span class="faint" id="composerInfo" style="font-size:11.5px;"></span><button class="btn primary sm" id="btnSend">Send</button></div></div>' +
@@ -1077,7 +1092,8 @@ function renderChatTab(body) {
     '<label class="field">Max tokens<input class="input sm" id="setMax" type="number" min="1" placeholder="no limit" value="' + esc(st.num_predict) + '"></label>' +
     '<label class="field">Seed<input class="input sm" id="setSeed" type="number" placeholder="random" value="' + esc(st.seed) + '"></label>' +
     '<div class="faint" style="font-size:12px;">Context length and keep-loaded time are set at the top of the page and apply here too.</div><button class="btn sm" id="btnReset">Reset to defaults</button></aside></div>';
-  bindChat(); renderChat(); renderComposerInfo(); setComposerBusy(!!S.streaming && S.streamingModel === name);
+  bindChat(); renderChat(); renderComposerInfo(); setComposerBusy(!!S.streaming && S.streamingModel === name); renderChatNotice();
+  if (S.raw[name] == null) getShow(name).then((d) => { S.raw[name] = isRawTemplate(d.template); if (S.sel === name) { renderChatNotice(); renderChat(); } }, () => {});
   setTimeout(() => $("chatInput") && $("chatInput").focus(), 0);
 }
 function renderComposerInfo() { const st = S.settings; if ($("composerInfo")) $("composerInfo").textContent = "temp " + Number(st.temperature).toFixed(2) + (st.num_ctx ? " · ctx " + fmtNum(st.num_ctx) : "") + (st.system.trim() ? " · system prompt" : ""); }
@@ -1139,7 +1155,8 @@ function bodyHtml(m, live) {
     h += '<details class="think"' + (open ? " open" : "") + "><summary>" + (now ? '<span class="spinner" style="width:11px;height:11px;"></span> Thinking…' : "▸ Thought process") + ' <span class="faint">' + p.think.split(/\s+/).length + " words</span></summary><div class='think-body'>" + esc(p.think) + "</div></details>";
   }
   if (p.text) h += renderMarkdown(p.text); else if (live && !p.think) h += '<div class="typing"><span></span><span></span><span></span></div>';
-  if (m.stopped) h += '<div class="faint" style="font-size:12px;">Stopped</div>';
+  if (m.repeated) h += '<div class="msg-error" style="color:var(--warn);border-color:rgba(251,191,36,.3);background:rgba(251,191,36,.06);">Stopped automatically: the model kept repeating the same text.' + (S.raw[m.model] ? " This model is not built for chat; see the note above the message box." : " Try a lower temperature, a system prompt, or Max tokens in Settings.") + "</div>";
+  else if (m.stopped) h += '<div class="faint" style="font-size:12px;">Stopped</div>';
   if (m.error) h += '<div class="msg-error">' + esc(m.error) + "</div>";
   return h;
 }
@@ -1153,8 +1170,9 @@ function footHtml(m, idx, live, total) {
 function renderChat() {
   const inner = $("chatInner"); if (!inner) return; const name = S.sel; const msgs = chatOf(name);
   if (!msgs.length) {
-    const caps = capsOf(name); const sug = [];
-    if (caps.includes("vision")) sug.push(["Read an image", "Extract all text from the attached image as Markdown."]);
+    const caps = capsOf(name); let sug = [];
+    if (S.raw[name] && caps.includes("vision")) sug = OCR_PROMPTS.map((p) => ["OCR · " + p[0], p[1]]);
+    else if (caps.includes("vision")) sug.push(["Read an image", "Extract all text from the attached image as Markdown."]);
     sug.push(["Quick check", "Reply with exactly: OK"], ["Reasoning", "A bat and a ball cost $1.10 in total. The bat costs $1.00 more than the ball. How much does the ball cost?"], ["JSON output", "Return a JSON object with keys name, age and city for a fictional person. Output only JSON."], ["Code", "Write a Python function that checks whether a string is a palindrome, with two tests."]);
     inner.innerHTML = '<div class="empty" style="padding-top:7vh;"><h3>Test ' + esc(name) + '</h3><div>Messages go straight to the model. Speed and token counts show under each reply.' + (loadedOf(name) ? "" : "<br>The model is not loaded yet; the first message loads it, which takes a few seconds.") + '</div><div class="suggestions">' +
       sug.slice(0, 4).map((s) => '<div class="suggestion card" data-prompt="' + esc(s[1]) + '"><b>' + esc(s[0]) + '</b><span class="muted">' + esc(s[1].slice(0, 70)) + (s[1].length > 70 ? "…" : "") + "</span></div>").join("") + "</div></div>";
@@ -1192,21 +1210,30 @@ async function sendChat(regen) {
     msgs.push({ role: "user", content: text, images: S.pending.length ? S.pending.slice() : undefined });
     inp.value = ""; inp.style.height = "auto"; S.pending = []; renderAttachments();
   }
+  const raw = !!S.raw[model];
+  const lastUser = msgs.filter((m) => m.role === "user").pop();
   const history = msgs.filter((m) => !m.error || m.content).map((m) => { const o = { role: m.role, content: m.role === "assistant" ? splitThink(m).text : m.content }; if (m.images && m.images.length) o.images = m.images.map((d) => d.slice(d.indexOf(",") + 1)); return o; });
   if (S.settings.system.trim()) history.unshift({ role: "system", content: S.settings.system.trim() });
   const asst = { role: "assistant", content: "", thinking: "", model }; msgs.push(asst); const idx = msgs.length - 1;
   const ctrl = new AbortController(); S.streaming = ctrl; S.streamingModel = model; setComposerBusy(true); renderChat();
-  const body = { model, messages: history, keep_alive: keepAlive(), options: buildOptions() };
+  const body = raw ? { model, prompt: lastUser ? lastUser.content : "", keep_alive: keepAlive(), options: buildOptions() } : { model, messages: history, keep_alive: keepAlive(), options: buildOptions() };
+  if (raw) {
+    if (lastUser && lastUser.images && lastUser.images.length) body.images = lastUser.images.map((d) => d.slice(d.indexOf(",") + 1));
+    if (S.settings.system.trim()) body.system = S.settings.system.trim();
+    if (!body.options.num_predict) body.options.num_predict = 4096;
+  }
   if (capsOf(model).includes("thinking")) body.think = !!S.settings.think;
+  let chunks = 0;
   const t0 = performance.now(); let tFirst = null, final = null;
   try {
-    const res = await fetch("/api/stream/chat", { method: "POST", headers: { "Content-Type": "application/json", "X-Panel-Source": "chat" }, body: JSON.stringify(body), signal: ctrl.signal });
+    const res = await fetch(raw ? "/api/stream/generate" : "/api/stream/chat", { method: "POST", headers: { "Content-Type": "application/json", "X-Panel-Source": "chat" }, body: JSON.stringify(body), signal: ctrl.signal });
     if (!res.ok) throw new Error(await errDetail(res));
     await readNdjson(res, (o) => {
-      if (o.error) throw new Error(o.error); const m = o.message || {};
+      if (o.error) throw new Error(o.error); const m = raw ? { content: o.response, thinking: o.thinking } : o.message || {};
       if (m.thinking) asst.thinking += m.thinking; if (m.content) asst.content += m.content;
       if (tFirst === null && (m.content || m.thinking)) tFirst = performance.now(); if (o.done) final = o;
       liveUpdate(model, idx);
+      if (++chunks % 40 === 0 && looping(asst.content)) { asst.repeated = true; ctrl.abort(); }
     });
   } catch (e) { if (e.name === "AbortError") asst.stopped = true; else asst.error = e.message; }
   const wall = performance.now() - t0;
