@@ -13,7 +13,7 @@
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-6366f1"></a>
   <img alt="Python 3.6+" src="https://img.shields.io/badge/python-3.6%2B-3776ab">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-22c55e">
-  <a href="https://mohsenfathipour.github.io/corral/"><img alt="Website" src="https://img.shields.io/badge/website-corral-0ea5e9"></a>
+  <a href="https://corral.mohsenfathipour.com/"><img alt="Website" src="https://img.shields.io/badge/website-corral-0ea5e9"></a>
 </p>
 
 ![Corral models page: every installed Ollama model with size, quantization and capabilities, and live VRAM, GPU, CPU, RAM and disk usage in the top bar](docs/screenshots/models.png)
