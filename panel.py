@@ -276,7 +276,7 @@ def get_system_stats():
 DISCOVER_TTL = 600.0
 DISCOVER_CACHE = {}
 DISCOVER_LOCK = threading.Lock()
-WEB_UA = "ollama-studio-panel"
+WEB_UA = "corral-panel"
 
 
 def fetch_web(url, accept="text/html", timeout=20):
@@ -543,7 +543,7 @@ class Handler(BaseHTTPRequestHandler):
             return True
         raw = b'{"detail": "Authentication required"}'
         self.send_response(401)
-        self.send_header("WWW-Authenticate", 'Basic realm="Ollama Studio"')
+        self.send_header("WWW-Authenticate", 'Basic realm="Corral"')
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(raw)))
         self.end_headers()
@@ -836,7 +836,7 @@ if __name__ == "__main__":
     load_request_log()
     threading.Thread(target=pull_worker, name="pull-worker", daemon=True).start()
     srv = ThreadedHTTPServer((HOST, PORT), Handler)
-    print("Serving Ollama Studio on http://{}:{} (Ollama: {})".format(HOST, PORT, OLLAMA_URL), flush=True)
+    print("Serving Corral on http://{}:{} (Ollama: {})".format(HOST, PORT, OLLAMA_URL), flush=True)
     if not PANEL_PASSWORD:
         print("WARNING: PANEL_PASSWORD is not set; the panel has no login.", file=sys.stderr, flush=True)
     srv.serve_forever()

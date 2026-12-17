@@ -1,0 +1,19 @@
+[Unit]
+Description=Corral, control panel for Ollama
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Change User, Group and the paths below to match your install.
+User=corral
+Group=corral
+SupplementaryGroups=systemd-journal
+WorkingDirectory=/opt/corral
+EnvironmentFile=-/opt/corral/.env
+ExecStart=/usr/bin/python3 /opt/corral/panel.py
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

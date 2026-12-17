@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corral: self-hosted web UI and control panel for Ollama</title>
+<meta name="description" content="Corral is a free, open-source control panel for your Ollama server. Find and download models from Ollama and Hugging Face, load them, watch GPU and VRAM live, read logs and test models in your browser.">
+<meta name="keywords" content="ollama web ui, ollama dashboard, ollama control panel, self-hosted llm, local llm server, gguf, hugging face, gpu monitoring, lm studio alternative">
+<link rel="canonical" href="https://mohsenfathipour.github.io/corral/">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0b0d12">
+
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Corral">
+<meta property="og:title" content="Corral: the self-hosted control panel for your Ollama server">
+<meta property="og:description" content="Find, download, load and test local LLMs, and watch your GPU, from one web page. One Python file, no dependencies, MIT licensed.">
+<meta property="og:url" content="https://mohsenfathipour.github.io/corral/">
+<meta property="og:image" content="https://mohsenfathipour.github.io/corral/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Corral models page with live GPU, VRAM, RAM and disk usage">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Corral: the self-hosted control panel for your Ollama server">
+<meta name="twitter:description" content="Find, download, load and test local LLMs, and watch your GPU, from one web page.">
+<meta name="twitter:image" content="https://mohsenfathipour.github.io/corral/og.png">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Corral",
+  "description": "Self-hosted web UI and control panel for Ollama: model discovery and downloads from Ollama and Hugging Face, model loading, live GPU and VRAM monitoring, server logs, API docs and a chat tester.",
+  "applicationCategory": "DeveloperApplication",
+  "operatingSystem": "Linux",
+  "url": "https://mohsenfathipour.github.io/corral/",
+  "downloadUrl": "https://github.com/mohsenfathipour/corral",
+  "license": "https://opensource.org/licenses/MIT",
+  "image": "https://mohsenfathipour.github.io/corral/og.png",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    { "@type": "Question", "name": "Is Corral a replacement for Ollama?", "acceptedAnswer": { "@type": "Answer", "text": "No. Corral talks to the Ollama API. Install Ollama first, then run Corral on the same machine." } },
+    { "@type": "Question", "name": "Can I download Hugging Face GGUF models with Corral?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. Corral lists the GGUF files in a Hugging Face repository by quantization and pulls them with Ollama's hf.co support. Models split into several files cannot be pulled this way, and Corral marks them." } },
+    { "@type": "Question", "name": "What does Corral need to run?", "acceptedAnswer": { "@type": "Answer", "text": "Linux, Python 3.6 or newer and Ollama running as a systemd service. There are no Python packages to install. GPU stats need nvidia-smi." } },
+    { "@type": "Question", "name": "How is Corral different from a chat UI for Ollama?", "acceptedAnswer": { "@type": "Answer", "text": "A chat UI is for the people who talk to models. Corral is for the person who runs the server: it finds, downloads, loads and removes models, shows GPU, memory and disk use, and shows the Ollama log. It also has a chat tab for testing." } }
+  ]
+}
+</script>
+
+<style>
+:root { --bg: #0b0d12; --panel: #12151c; --line: #222733; --text: #e6e8ee; --muted: #9aa1b2; --accent: #7c6cff; --accent2: #4f8cff; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+header.nav { position: sticky; top: 0; z-index: 10; background: rgba(11,13,18,.85); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+header.nav .wrap { display: flex; align-items: center; gap: 24px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; text-decoration: none; font-size: 18px; }
+.brand img { width: 28px; height: 28px; }
+header.nav nav { margin-left: auto; display: flex; gap: 22px; font-size: 14px; }
+header.nav nav a { color: var(--muted); text-decoration: none; }
+header.nav nav a:hover { color: var(--text); }
+.hero { text-align: center; padding: 88px 0 48px; background: radial-gradient(700px 320px at 50% 0, rgba(124,108,255,.22), transparent 70%); }
+.eyebrow { display: inline-block; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+h1 { font-size: clamp(34px, 5.4vw, 58px); line-height: 1.08; margin: 0 auto 18px; max-width: 820px; letter-spacing: -0.02em; }
+h1 span { background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lead { font-size: 19px; color: var(--muted); max-width: 640px; margin: 0 auto 32px; }
+.cta { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 10px; font-weight: 600; text-decoration: none; font-size: 15px; border: 1px solid var(--line); }
+.btn.primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); border: 0; color: #fff; }
+.btn:hover { filter: brightness(1.1); }
+.shot { margin: 56px auto 0; border-radius: 14px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.55), 0 0 0 1px rgba(124,108,255,.15); overflow: hidden; max-width: 1080px; }
+.shot img { display: block; width: 100%; height: auto; }
+.facts { display: flex; justify-content: center; gap: 36px; flex-wrap: wrap; color: var(--muted); font-size: 14px; margin-top: 28px; }
+.facts b { color: var(--text); }
+section { padding: 72px 0; border-top: 1px solid var(--line); }
+h2 { font-size: clamp(26px, 3.4vw, 36px); margin: 0 0 12px; letter-spacing: -0.01em; }
+.sub { color: var(--muted); max-width: 640px; margin: 0 0 40px; }
+.feature { display: grid; grid-template-columns: 1fr 1.35fr; gap: 48px; align-items: center; margin-bottom: 72px; }
+.feature:nth-child(even) .text { order: 2; }
+.feature h3 { font-size: 22px; margin: 0 0 10px; }
+.feature p { color: var(--muted); margin: 0 0 12px; }
+.feature ul { color: var(--muted); padding-left: 18px; margin: 0; }
+.feature .img { border-radius: 12px; border: 1px solid var(--line); overflow: hidden; }
+.feature .img img { display: block; width: 100%; height: auto; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 22px; }
+.card h3 { margin: 0 0 6px; font-size: 17px; }
+.card p { margin: 0; color: var(--muted); font-size: 15px; }
+pre { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 22px; overflow-x: auto; font-size: 14px; line-height: 1.7; margin: 0 0 16px; position: relative; }
+pre .c { color: #6b7280; }
+.copy { position: absolute; top: 12px; right: 12px; background: #1b1f29; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; font-size: 12px; cursor: pointer; }
+.note { color: var(--muted); font-size: 15px; }
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin-bottom: 10px; }
+summary { cursor: pointer; font-weight: 600; }
+details p { color: var(--muted); margin: 10px 0 0; }
+footer { border-top: 1px solid var(--line); padding: 32px 0; color: var(--muted); font-size: 14px; }
+footer .wrap { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
+@media (max-width: 860px) {
+  .feature { grid-template-columns: 1fr; gap: 20px; }
+  .feature:nth-child(even) .text { order: 0; }
+  .grid { grid-template-columns: 1fr; }
+  header.nav nav a.hide-sm { display: none; }
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img src="logo.svg" alt="" width="28" height="28">Corral</a>
+    <nav>
+      <a class="hide-sm" href="#features">Features</a>
+      <a href="#install">Install</a>
+      <a class="hide-sm" href="#faq">FAQ</a>
+      <a href="https://github.com/mohsenfathipour/corral">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <div class="eyebrow">Free and open source · MIT license</div>
+      <h1>The control panel for your <span>Ollama server</span></h1>
+      <p class="lead">Find, download, load and test local LLMs, and watch your GPU, from one web page. Corral runs next to Ollama on your server and works in any browser on your network.</p>
+      <div class="cta">
+        <a class="btn primary" href="#install">Install in 2 minutes</a>
+        <a class="btn" href="https://github.com/mohsenfathipour/corral">View on GitHub</a>
+      </div>
+      <div class="facts"><span><b>1</b> Python file</span><span><b>0</b> dependencies</span><span>Python <b>3.6+</b></span><span>Ollama + <b>Hugging Face</b> models</span></div>
+      <div class="shot"><img src="screenshots/models.png" width="1440" height="900" alt="Corral models page listing installed Ollama models with size, quantization and capabilities, with live VRAM, GPU, CPU, RAM and disk usage in the top bar"></div>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Everything you do with an Ollama server, in one place</h2>
+      <p class="sub">Corral is for the person who runs the server. It covers the whole life of a model, from finding it to removing it, and shows what the hardware is doing while it runs.</p>
+
+      <div class="feature">
+        <div class="text">
+          <h3>Find and download models</h3>
+          <p>Search the Ollama library or GGUF models on Hugging Face. Compare sizes, context length and quantizations, then download with one click.</p>
+          <ul>
+            <li>Free disk space is checked before a download starts</li>
+            <li>Downloads run on the server and keep going after you close the tab</li>
+            <li>Cancel, retry, and resume where a download stopped</li>
+          </ul>
+        </div>
+        <div class="img"><img src="screenshots/discover.png" width="1440" height="900" loading="lazy" alt="Searching the Ollama library for gemma3 and choosing a version to download"></div>
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <h3>Watch the server live</h3>
+          <p>VRAM, GPU use and temperature, CPU, RAM and disk, refreshed every 2 seconds. See which models are in memory and every request made through Corral, with tokens per second.</p>
+          <ul>
+            <li>The Ollama log from journalctl, with polling noise hidden</li>
+            <li>Repeated log lines grouped into one</li>
+            <li>Filter the log by level, text or model</li>
+          </ul>
+        </div>
+        <div class="img"><img src="screenshots/server.png" width="1440" height="900" loading="lazy" alt="Server page with VRAM, GPU, CPU, memory and disk cards, loaded models, request history and the live Ollama log"></div>
+      </div>
+
+      <div class="feature">
+        <div class="text">
+          <h3>Connect your apps</h3>
+          <p>Every model has an API page with its base URLs and documentation for the OpenAI-compatible and native Ollama endpoints.</p>
+          <ul>
+            <li>Examples in curl, Python, the OpenAI SDK, JavaScript and PHP</li>
+            <li>Try it sends a real request from the page</li>
+          </ul>
+        </div>
+        <div class="img"><img src="screenshots/api.png" width="1440" height="900" loading="lazy" alt="API page for qwen3:4b with base URLs, an endpoint list and the OpenAI chat completions reference"></div>
+      </div>
+
+      <div class="grid">
+        <div class="card"><h3>Manage installed models</h3><p>Filter by vision, tools, thinking or embedding. Load with your context length and keep-alive time, eject, or delete.</p></div>
+        <div class="card"><h3>Test before you ship</h3><p>A chat tab with streaming, images for vision models, thinking output, and speed and token counts under each reply.</p></div>
+        <div class="card"><h3>OCR models work too</h3><p>Models without a chat template, such as DeepSeek-OCR, get single-turn prompts and ready-made OCR instructions. Replies that loop are stopped.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="wrap">
+      <h2>Install</h2>
+      <p class="sub">You need Linux, Python 3.6 or newer and Ollama running as a systemd service. GPU stats need <code>nvidia-smi</code>.</p>
+      <pre><button class="copy" type="button">Copy</button><code>git clone https://github.com/mohsenfathipour/corral.git
+cd corral
+cp .env.example .env
+nano .env            <span class="c"># set PANEL_PASSWORD</span>
+chmod 600 .env
+python3 panel.py</code></pre>
+      <p class="note">Open <code>http://&lt;server&gt;:8070</code> and sign in. To run Corral as a systemd service, see the <a href="https://github.com/mohsenfathipour/corral#run-it-as-a-service">README</a>.</p>
+    </div>
+  </section>
+
+  <section id="faq">
+    <div class="wrap">
+      <h2>FAQ</h2>
+      <details><summary>Is Corral a replacement for Ollama?</summary><p>No. Corral talks to the Ollama API. Install Ollama first, then run Corral on the same machine.</p></details>
+      <details><summary>Can I download Hugging Face GGUF models?</summary><p>Yes. Corral lists the GGUF files in a Hugging Face repository by quantization and pulls them with Ollama's hf.co support. Models split into several files cannot be pulled this way, and Corral marks them.</p></details>
+      <details><summary>How is it different from a chat UI for Ollama?</summary><p>A chat UI is for the people who talk to models. Corral is for the person who runs the server, much like LM Studio on a desktop: it finds, downloads, loads and removes models and shows what the GPU is doing. It also has a chat tab for testing.</p></details>
+      <details><summary>Does Corral secure my Ollama server?</summary><p>Corral puts a login on its own pages only. If Ollama listens on port 11434 of every interface, anyone who reaches that port can use it without a password, so keep 11434 behind a firewall or VPN.</p></details>
+      <details><summary>Does it work on macOS or Windows?</summary><p>Model pages, downloads, API docs and chat work wherever Python and Ollama run. The CPU, RAM and log views read /proc and journalctl, so they need Linux.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Corral is MIT licensed. Not affiliated with Ollama.</span>
+    <a href="https://github.com/mohsenfathipour/corral">github.com/mohsenfathipour/corral</a>
+  </div>
+</footer>
+<script>
+document.querySelectorAll(".copy").forEach(function (b) {
+  b.addEventListener("click", function () {
+    var text = b.parentElement.querySelector("code").innerText;
+    navigator.clipboard.writeText(text).then(function () { b.textContent = "Copied"; setTimeout(function () { b.textContent = "Copy"; }, 1500); });
+  });
+});
+</script>
+</body>
+</html>
