@@ -693,6 +693,12 @@ function discFiltersHtml() {
   return '<div class="chips" id="discChips" style="flex:1;">' + chips + "</div>" +
     '<div class="row" style="flex-wrap:nowrap;gap:8px;"><span class="faint" style="font-size:12px;">Sort</span><select class="select sm" id="discSort" style="padding-right:28px;">' + sorts + "</select></div>";
 }
+function clearDiscFilters() {
+  const D = S.disc;
+  if (D.source === "hf") { D.kind = ""; store("discKind", D.kind); }
+  else { D.caps = D.caps.filter((c) => c === "local"); store("discCaps", D.caps); }
+  $("discFilters").innerHTML = discFiltersHtml(); bindDiscFilters(); discSearch();
+}
 function bindDiscFilters() {
   const D = S.disc;
   $("discSort").onchange = (e) => { D.sort[D.source] = e.target.value; store("discSort", D.sort); discSearch(); };
@@ -718,7 +724,7 @@ function renderDiscover() {
   $("discQ").onkeydown = (e) => { if (e.key === "Enter") { clearTimeout(discTimer); discSearch(); } };
   const exact = () => { const v = $("discExact").value.trim(); if (v) { startDownload(v); $("discExact").value = ""; } };
   $("discExactBtn").onclick = exact; $("discExact").onkeydown = (e) => { if (e.key === "Enter") exact(); };
-  $("discResults").onclick = (e) => { if (e.target.closest("#discMore")) { discSearch(true); return; } const r = e.target.closest("[data-res]"); if (r && !e.target.closest("a,button")) openResult(r.dataset.res); };
+  $("discResults").onclick = (e) => { if (e.target.closest("#discMore")) { discSearch(true); return; } if (e.target.closest("#discClear")) { clearDiscFilters(); return; } const r = e.target.closest("[data-res]"); if (r && !e.target.closest("a,button")) openResult(r.dataset.res); };
   bindDiscFilters();
   renderDiscResults(); renderDiscDetail();
   if (D.results == null && !D.loading) discSearch();
@@ -749,8 +755,9 @@ function renderDiscResults() {
   if (D.error) { el.innerHTML = '<div class="msg-error">' + esc(D.error) + "</div>"; return; }
   if (!D.results || !D.results.length) {
     if (D.loading) { el.innerHTML = '<div class="empty"><span class="spinner"></span></div>'; return; }
-    const filtered = D.source === "hf" ? !!D.kind : D.caps.some((c) => c !== "local");
-    el.innerHTML = '<div class="empty">No models found.' + (filtered ? "<br>Try fewer filters." : "") + (D.hasMore ? '<br><button class="btn sm" id="discMore" style="margin-top:10px;">Load more</button>' : "") + "</div>"; return;
+    const active = D.source === "hf" ? DISC_KINDS.filter((k) => k[0] && k[0] === D.kind) : DISC_CAPS.filter((c) => c[0] !== "local" && D.caps.includes(c[0]));
+    const names = active.map((c) => c[1]).join(", ");
+    el.innerHTML = '<div class="empty">No models found.' + (active.length ? "<br>" + (active.length > 1 ? "A model must match every filter: " : "Filter: ") + esc(names) + '.<br><button class="btn sm" id="discClear" style="margin-top:10px;">Clear filters</button>' : "") + (D.hasMore ? '<br><button class="btn sm" id="discMore" style="margin-top:10px;">Load more</button>' : "") + "</div>"; return;
   }
   const sortLabel = (DISC_SORTS[D.source].find((o) => o[0] === D.sort[D.source]) || [0, ""])[1];
   el.innerHTML = '<div class="row disc-count"><span>' + esc(sortLabel) + " · " + D.results.length + (D.hasMore ? "+" : "") + " models</span>" +
