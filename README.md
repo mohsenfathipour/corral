@@ -48,7 +48,7 @@ Each model has an API page with the base URLs, the model name, and documentation
 
 ### Test a model
 
-The Chat tab streams replies and shows tokens per second, time to first token and load time. It supports images for vision models, thinking output for reasoning models, and a system prompt and sampling settings. OCR models such as DeepSeek-OCR, which have no chat template, get single-turn prompts and ready-made OCR instructions. If a reply starts repeating itself, Corral stops it.
+The Chat tab streams replies and shows tokens per second, time to first token and load time. You can attach images, PDFs and text files: a vision model gets each PDF page as an image, and other models get the PDF's text. It supports thinking output for reasoning models, and a system prompt and sampling settings. OCR models such as DeepSeek-OCR, which have no chat template, get single-turn prompts and ready-made OCR instructions. If a reply starts repeating itself, Corral stops it.
 
 ## Install
 

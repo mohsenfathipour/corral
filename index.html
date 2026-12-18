@@ -273,6 +273,11 @@ details.think summary::-webkit-details-marker { display: none; }
 .attach-list { display: flex; gap: 8px; flex-wrap: wrap; padding: 4px 6px 6px; }
 .attach-list:empty { display: none; }
 .attach { position: relative; }
+.attach.file { display: inline-flex; align-items: center; gap: 6px; height: 54px; max-width: 220px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-2); background: var(--surface-2); font-size: 12px; }
+.attach.file svg { width: 16px; height: 16px; flex: none; color: var(--muted); }
+.attach.file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.msg-files { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.msg-files .attach.file { height: 32px; }
 .attach img { width: 54px; height: 54px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-2); display: block; }
 .attach button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; border: 0; background: var(--surface-3); color: var(--text); font-size: 12px; line-height: 18px; padding: 0; cursor: pointer; }
 .toggle { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 3px 9px; border-radius: 999px; border: 1px solid var(--border-2); cursor: pointer; user-select: none; }
@@ -369,6 +374,7 @@ const CTX_OPTS = [["", "Model default"], ["2048", "2K"], ["4096", "4K"], ["8192"
 const KEEP_OPTS = [["5m", "5 min"], ["10m", "10 min"], ["30m", "30 min"], ["2h", "2 hours"], ["24h", "24 hours"], ["-1", "Forever"]];
 const HIST_LEN = 90;
 const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const ICON_FILE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>';
 const ICON_DL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 10l6 6 6-6M5 20h14"/></svg>';
 
 function store(k, v) { try { localStorage.setItem("ostudio2." + k, JSON.stringify(v)); return true; } catch (e) { return false; } }
@@ -517,7 +523,7 @@ const S = {
   view: "models", sel: null, tab: restore("tab", "overview"),
   settings: Object.assign({}, DEFAULT_SETTINGS, restore("settings", {})),
   chats: restore("chats", {}), showCache: {}, busy: {},
-  streaming: null, streamingModel: null, pending: [], pinned: true,
+  streaming: null, streamingModel: null, pending: [], pendingFiles: [], pinned: true,
   hist: { cpu: [], ram: [], gpu: {}, vram: {} },
   log: { lines: [], cursor: null, error: null, filter: restore("logFilter", { level: "all", hidePoll: true, onlyModel: false, q: "", follow: true, collapse: true }) },
   reqs: { items: [], after: 0 },
@@ -548,7 +554,7 @@ function route() {
   else if (view === "discover" && p[1] && p[2]) { const o = { source: p[1] === "hf" ? "hf" : "ollama", name: decodeURIComponent(p.slice(2).join("/")) }; if (!S.disc.open || S.disc.open.name !== o.name || S.disc.open.source !== o.source) S.disc.openInfo = null; S.disc.open = o; }
   else if (!["models", "discover", "server"].includes(view)) view = "models";
   if (view === "discover" && !(p[1] && p[2])) S.disc.open = null;
-  if (view !== S.view || view === "model") { S.showSettings = false; S.pending = []; }
+  if (view !== S.view || view === "model") { S.showSettings = false; S.pending = []; S.pendingFiles = []; }
   S.view = view; renderNav(); render();
   if (logsVisible()) { refreshLogs(); refreshRequests(); }
 }
@@ -1419,10 +1425,10 @@ function renderChatTab(body) {
   body.style.overflow = "hidden";
   body.innerHTML = '<div class="chat-tab"><div class="chat-main"><div class="chat-scroll" id="chatScroll"><div class="chat-inner" id="chatInner"></div></div>' +
     '<div class="composer-wrap"><div id="chatNotice"></div><div class="composer" id="composer"><div class="attach-list" id="attachList"></div><textarea id="chatInput" rows="1" placeholder="Send a test message to ' + esc(name) + '…"></textarea>' +
-    '<div class="composer-bar">' + (caps.includes("vision") ? '<button class="btn ghost sm" id="btnAttach" title="Attach image">+ Image</button><input type="file" id="fileInput" accept="image/*" multiple hidden />' : "") +
+    '<div class="composer-bar">' + '<button class="btn ghost sm" id="btnAttach" title="' + (caps.includes("vision") ? "Attach images, PDFs or text files" : "Attach PDFs or text files") + '">+ Attach</button><input type="file" id="fileInput" accept="' + (caps.includes("vision") ? "image/*," : "") + ATTACH_ACCEPT + '" multiple hidden />' +
     (caps.includes("thinking") ? '<span class="toggle' + (st.think ? " on" : "") + '" id="thinkToggle" title="Let the model reason before answering">Think</span>' : "") +
     '<button class="btn ghost sm" id="btnChatSettings">Settings</button><button class="btn ghost sm" id="btnClear">Clear</button><div class="spacer"></div><span class="faint" id="composerInfo" style="font-size:11.5px;"></span><button class="btn primary sm" id="btnSend">Send</button></div></div>' +
-    '<div class="hint"><span class="kbd">Enter</span> send · <span class="kbd">Shift</span>+<span class="kbd">Enter</span> new line · <span class="kbd">Esc</span> stop' + (caps.includes("vision") ? " · paste or drop images" : "") + "</div></div></div>" +
+    '<div class="hint"><span class="kbd">Enter</span> send · <span class="kbd">Shift</span>+<span class="kbd">Enter</span> new line · <span class="kbd">Esc</span> stop' + " · paste or drop " + (caps.includes("vision") ? "images, PDFs or text files" : "PDFs or text files") + "</div></div></div>" +
     '<aside class="chat-settings" id="chatSettings"' + (S.showSettings ? "" : " hidden") + '><div class="row"><b>Chat settings</b><span class="spacer"></span><button class="btn ghost xs" id="btnSetClose">Close</button></div>' +
     '<label class="field">System prompt<textarea class="textarea" id="setSystem" rows="4" placeholder="You are a helpful assistant…">' + esc(st.system) + "</textarea></label>" +
     '<label class="field">Temperature<div class="slider-row"><input type="range" id="setTemp" min="0" max="2" step="0.05" value="' + esc(st.temperature) + '"><span class="val" id="setTempVal">' + Number(st.temperature).toFixed(2) + "</span></div></label>" +
@@ -1440,17 +1446,17 @@ function bindChat() {
   const autosize = () => { inp.style.height = "auto"; inp.style.height = Math.min(inp.scrollHeight, 220) + "px"; };
   inp.oninput = autosize;
   inp.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat(false); } };
-  inp.onpaste = (e) => { const f = Array.from(e.clipboardData.files || []); if (f.length) { e.preventDefault(); addImages(f); } };
+  inp.onpaste = (e) => { const f = Array.from(e.clipboardData.files || []); if (f.length) { e.preventDefault(); addFiles(f); } };
   $("btnSend").onclick = () => (S.streaming ? S.streaming.abort() : sendChat(false));
   $("btnClear").onclick = () => { if (S.streaming) S.streaming.abort(); S.chats[S.sel] = []; saveChats(); renderChat(); };
   $("btnChatSettings").onclick = () => { S.showSettings = !S.showSettings; $("chatSettings").hidden = !S.showSettings; };
   $("btnSetClose").onclick = () => { S.showSettings = false; $("chatSettings").hidden = true; };
   if ($("thinkToggle")) $("thinkToggle").onclick = () => { setSetting("think", !S.settings.think); $("thinkToggle").classList.toggle("on", S.settings.think); };
-  if ($("btnAttach")) { $("btnAttach").onclick = () => $("fileInput").click(); $("fileInput").onchange = (e) => { addImages(e.target.files); e.target.value = ""; }; }
+  $("btnAttach").onclick = () => $("fileInput").click(); $("fileInput").onchange = (e) => { addFiles(Array.from(e.target.files)); e.target.value = ""; };
   const comp = $("composer");
   ["dragenter", "dragover"].forEach((t) => comp.addEventListener(t, (e) => { e.preventDefault(); comp.classList.add("drag"); }));
   ["dragleave", "drop"].forEach((t) => comp.addEventListener(t, (e) => { e.preventDefault(); comp.classList.remove("drag"); }));
-  comp.addEventListener("drop", (e) => addImages(e.dataTransfer.files));
+  comp.addEventListener("drop", (e) => addFiles(Array.from(e.dataTransfer.files)));
   $("setSystem").oninput = (e) => { setSetting("system", e.target.value); renderComposerInfo(); };
   $("setTemp").oninput = (e) => { setSetting("temperature", e.target.value); $("setTempVal").textContent = Number(e.target.value).toFixed(2); renderComposerInfo(); };
   $("setTopP").oninput = (e) => { setSetting("top_p", e.target.value); $("setTopPVal").textContent = Number(e.target.value).toFixed(2); };
@@ -1464,20 +1470,72 @@ function bindChat() {
     const msgs = chatOf(S.sel); const idx = +b.dataset.idx; const m = msgs[idx];
     if (b.dataset.mact === "copy") copyText(m.role === "assistant" ? splitThink(m).text : m.content);
     if (b.dataset.mact === "regen") { confirmLoadFor(S.sel).then((ok) => { if (ok) { msgs.pop(); sendChat(true, true); } }); }
-    if (b.dataset.mact === "edit") { inp.value = m.content; S.pending = (m.images || []).slice(); msgs.splice(idx); renderAttachments(); renderChat(); autosize(); saveChats(); }
+    if (b.dataset.mact === "edit") { inp.value = m.content; S.pending = (m.images || []).slice(); S.pendingFiles = (m.files || []).slice(); msgs.splice(idx); renderAttachments(); renderChat(); autosize(); saveChats(); }
     if (b.dataset.mact === "del") { msgs.splice(idx, 1); saveChats(); renderChat(); }
   };
   $("chatScroll").onscroll = () => { const el = $("chatScroll"); S.pinned = el.scrollHeight - el.scrollTop - el.clientHeight < 80; };
   S.pinned = true; renderAttachments();
 }
-function addImages(files) {
-  if (!capsOf(S.sel).includes("vision")) { toast(S.sel + " cannot read images.", "warn"); return; }
-  Array.from(files).filter((f) => f.type.startsWith("image/")).forEach((f) => { const r = new FileReader(); r.onload = () => { S.pending.push(r.result); renderAttachments(); }; r.readAsDataURL(f); });
+const ATTACH_ACCEPT = "application/pdf,.pdf,text/*,.md,.markdown,.csv,.tsv,.json,.jsonl,.xml,.yaml,.yml,.toml,.ini,.cfg,.conf,.env,.log,.sql,.html,.htm,.css,.js,.mjs,.ts,.tsx,.jsx,.py,.php,.java,.kt,.c,.h,.cpp,.hpp,.cs,.go,.rs,.rb,.sh,.bat,.ps1,.swift,.r,.lua,.pl,.tex,.srt,.vtt";
+const PDF_MAX_PAGES = 20, FILE_MAX_CHARS = 300000;
+const PDFJS = "https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/";
+let pdfLib = null;
+async function loadPdfLib() {
+  if (!pdfLib) { pdfLib = await import(PDFJS + "pdf.min.mjs"); pdfLib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.mjs"; }
+  return pdfLib;
 }
+const isPdf = (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+const readAs = (f, how) => new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(r.error || new Error("Could not read " + f.name)); r[how](f); });
+async function addFiles(files) {
+  const model = S.sel; const vision = capsOf(model).includes("vision");
+  for (const f of files) {
+    try {
+      if (f.type.startsWith("image/")) {
+        if (!vision) { toast(model + " cannot read images.", "warn"); continue; }
+        S.pending.push(await readAs(f, "readAsDataURL"));
+      } else if (isPdf(f)) await addPdf(f, vision);
+      else {
+        let text = await readAs(f, "readAsText");
+        if (/\u0000/.test(text.slice(0, 8000))) { toast(f.name + " is not a text file. Attach images, PDFs or text files.", "warn"); continue; }
+        if (text.length > FILE_MAX_CHARS) { text = text.slice(0, FILE_MAX_CHARS); toast(f.name + " is long; only the first " + fmtNum(FILE_MAX_CHARS) + " characters were attached.", "warn"); }
+        S.pendingFiles.push({ name: f.name, text });
+      }
+    } catch (e) { toast("Could not attach " + f.name + ": " + e.message, "bad"); }
+    if (S.sel === model) renderAttachments();
+  }
+}
+async function addPdf(f, vision) {
+  let lib; try { lib = await loadPdfLib(); } catch (e) { throw new Error("the PDF reader (pdf.js) could not be loaded from the internet"); }
+  const doc = await lib.getDocument({ data: new Uint8Array(await readAs(f, "readAsArrayBuffer")) }).promise;
+  const n = Math.min(doc.numPages, PDF_MAX_PAGES);
+  if (doc.numPages > PDF_MAX_PAGES) toast(f.name + " has " + doc.numPages + " pages; only the first " + PDF_MAX_PAGES + " were attached.", "warn");
+  if (vision) {
+    for (let i = 1; i <= n; i++) {
+      const page = await doc.getPage(i); const v1 = page.getViewport({ scale: 1 });
+      const vp = page.getViewport({ scale: Math.min(3, 1600 / v1.width) });
+      const c = document.createElement("canvas"); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvasContext: g, viewport: vp }).promise;
+      S.pending.push(c.toDataURL("image/jpeg", 0.9)); renderAttachments();
+    }
+    return;
+  }
+  const parts = [];
+  for (let i = 1; i <= n; i++) {
+    const tc = await (await doc.getPage(i)).getTextContent();
+    parts.push("--- page " + i + " ---\n" + tc.items.map((it) => it.str + (it.hasEOL ? "\n" : " ")).join("").trim());
+  }
+  const text = parts.join("\n\n");
+  if (!text.replace(/--- page \d+ ---/g, "").trim()) throw new Error("it has no text layer (a scan). Use a vision model to read it as images");
+  S.pendingFiles.push({ name: f.name, text: text.slice(0, FILE_MAX_CHARS) });
+}
+// Text attachments travel inside the message, ahead of what the user typed.
+const msgText = (m) => (m.files || []).map((f) => "File: " + f.name + "\n```\n" + f.text + "\n```").concat(m.content ? [m.content] : []).join("\n\n");
+const fileChip = (f, i) => '<div class="attach file" title="' + esc(f.name) + " · " + fmtNum(f.text.length) + ' characters">' + ICON_FILE + '<span>' + esc(f.name) + "</span>" + (i != null ? '<button data-rmf="' + i + '" title="Remove">×</button>' : "") + "</div>";
 function renderAttachments() {
   const el = $("attachList"); if (!el) return;
-  el.innerHTML = S.pending.map((src, i) => '<div class="attach"><img src="' + esc(src) + '" alt=""><button data-rm="' + i + '" title="Remove">×</button></div>').join("");
-  el.onclick = (e) => { const b = e.target.closest("[data-rm]"); if (b) { S.pending.splice(+b.dataset.rm, 1); renderAttachments(); } };
+  el.innerHTML = S.pending.map((src, i) => '<div class="attach"><img src="' + esc(src) + '" alt=""><button data-rm="' + i + '" title="Remove">×</button></div>').join("") + S.pendingFiles.map(fileChip).join("");
+  el.onclick = (e) => { const b = e.target.closest("[data-rm]"); if (b) { S.pending.splice(+b.dataset.rm, 1); renderAttachments(); } const bf = e.target.closest("[data-rmf]"); if (bf) { S.pendingFiles.splice(+bf.dataset.rmf, 1); renderAttachments(); } };
 }
 function splitThink(m) {
   let think = m.thinking || "", text = m.content || "", open = false;
@@ -1521,7 +1579,8 @@ function renderChat() {
     const user = m.role === "user"; const imgs = (m.images || []).map((src) => '<img src="' + esc(src) + '" alt="">').join("");
     return '<div class="msg ' + m.role + '" data-idx="' + i + '"><div class="avatar">' + (user ? "You" : "AI") + "</div><div style='min-width:0'><div class='msg-meta'>" + (user ? "You" : esc(m.model || "")) + "</div>" +
       (imgs ? '<div class="msg-imgs">' + imgs + "</div>" : "") + (m.imagesDropped ? '<div class="faint" style="font-size:12px;">' + m.imagesDropped + " image(s) not kept after reload</div>" : "") +
-      '<div class="bubble' + (user ? "" : " md") + '">' + bodyHtml(m, i === liveIdx) + '</div><div class="msg-foot">' + footHtml(m, i, i === liveIdx, msgs.length) + "</div></div></div>";
+      (m.files && m.files.length ? '<div class="msg-files">' + m.files.map((f) => fileChip(f)).join("") + "</div>" : "") +
+      (user && !m.content ? "" : '<div class="bubble' + (user ? "" : " md") + '">' + bodyHtml(m, i === liveIdx) + "</div>") + '<div class="msg-foot">' + footHtml(m, i, i === liveIdx, msgs.length) + "</div></div></div>";
   }).join("");
   $("chatScroll").scrollTop = $("chatScroll").scrollHeight;
 }
@@ -1555,19 +1614,19 @@ async function confirmLoadFor(model) {
 async function sendChat(regen, confirmed) {
   if (S.streaming) return; const model = S.sel; const msgs = chatOf(model);
   if (!regen) {
-    const inp = $("chatInput"); const text = inp.value.trim(); if (!text && !S.pending.length) return;
+    const inp = $("chatInput"); const text = inp.value.trim(); if (!text && !S.pending.length && !S.pendingFiles.length) return;
     if (!confirmed && !(await confirmLoadFor(model))) { inp.focus(); return; }
     if (S.streaming || S.sel !== model) return;
-    msgs.push({ role: "user", content: text, images: S.pending.length ? S.pending.slice() : undefined });
-    inp.value = ""; inp.style.height = "auto"; S.pending = []; renderAttachments();
+    msgs.push({ role: "user", content: text, images: S.pending.length ? S.pending.slice() : undefined, files: S.pendingFiles.length ? S.pendingFiles.slice() : undefined });
+    inp.value = ""; inp.style.height = "auto"; S.pending = []; S.pendingFiles = []; renderAttachments();
   }
   const raw = !!S.raw[model];
   const lastUser = msgs.filter((m) => m.role === "user").pop();
-  const history = msgs.filter((m) => !m.error || m.content).map((m) => { const o = { role: m.role, content: m.role === "assistant" ? splitThink(m).text : m.content }; if (m.images && m.images.length) o.images = m.images.map((d) => d.slice(d.indexOf(",") + 1)); return o; });
+  const history = msgs.filter((m) => !m.error || m.content).map((m) => { const o = { role: m.role, content: m.role === "assistant" ? splitThink(m).text : msgText(m) }; if (m.images && m.images.length) o.images = m.images.map((d) => d.slice(d.indexOf(",") + 1)); return o; });
   if (S.settings.system.trim()) history.unshift({ role: "system", content: S.settings.system.trim() });
   const asst = { role: "assistant", content: "", thinking: "", model }; msgs.push(asst); const idx = msgs.length - 1;
   const ctrl = new AbortController(); S.streaming = ctrl; S.streamingModel = model; setComposerBusy(true); renderChat();
-  const body = raw ? { model, prompt: lastUser ? lastUser.content : "", keep_alive: keepAlive(), options: buildOptions() } : { model, messages: history, keep_alive: keepAlive(), options: buildOptions() };
+  const body = raw ? { model, prompt: lastUser ? msgText(lastUser) : "", keep_alive: keepAlive(), options: buildOptions() } : { model, messages: history, keep_alive: keepAlive(), options: buildOptions() };
   if (raw) {
     if (lastUser && lastUser.images && lastUser.images.length) body.images = lastUser.images.map((d) => d.slice(d.indexOf(",") + 1));
     if (S.settings.system.trim()) body.system = S.settings.system.trim();
