@@ -190,7 +190,9 @@ details.box pre { margin: 0; padding: 12px; border-top: 1px solid var(--border);
 /* dock */
 .dock { position: fixed; right: 16px; bottom: 16px; width: 360px; z-index: 80; box-shadow: 0 14px 40px var(--shadow); }
 .dock-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); font-size: 13px; font-weight: 600; }
-.dock-item { padding: 10px 12px; border-bottom: 1px solid var(--border); display: grid; gap: 6px; font-size: 12px; }
+.dock-item { padding: 10px 12px; border-bottom: 1px solid var(--border); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: 12px; }
+.dock-item .dmsg { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.dock-item .dmsg.err { color: var(--bad); white-space: normal; overflow-wrap: anywhere; }
 .dock-item:last-child { border-bottom: 0; }
 .dock.min .dock-item { display: none; }
 .dock-head { cursor: pointer; user-select: none; }
@@ -797,7 +799,7 @@ function fitOf(sizeB, ctx, B) {
 }
 function discVersions() {
   const d = S.disc.detail; if (!d) return [];
-  if (d.source === "hf") return (d.tags || []).filter((t) => !t.split && t.size_bytes).map((t) => ({ tag: t.tag, label: t.quant, size: t.size_bytes, ctx: null }));
+  if (d.source === "hf") return (d.tags || []).filter((t) => !t.split && !t.nopull && t.size_bytes).map((t) => ({ tag: t.tag, label: t.quant, size: t.size_bytes, ctx: null }));
   return (d.tags || []).filter((t) => !t.cloud && parseSize(t.size)).map((t) => ({ tag: t.tag, label: t.tag.split(":").pop(), size: sizeMax(t.size), ctx: parseCtx(t.context) }));
 }
 function discMaxCtx() { const c = discVersions().map((v) => v.ctx).filter(Boolean); return c.length ? Math.max.apply(null, c) : 131072; }
@@ -879,7 +881,7 @@ function renderDiscDetail(force) {
   else if (D.detail) {
     const tags = D.detail.tags || [];
     const fitCell = (sizeB) => { const f = fitOf(sizeB, ctx, B); return f ? '<span class="badge ' + f.cls + '" title="Needs about ' + fmtBytes(f.need) + ' at ' + fmtCtx(ctx) + ' context">' + f.label + '</span> <span class="faint mono" style="font-size:11.5px;">~' + fmtBytes(f.need) + "</span>" : '<span class="faint">—</span>'; };
-    const row = (tag, sizeB, sizeTxt, cols, note, blocked) => {
+    const row = (tag, sizeB, sizeTxt, cols, note, blocked, label) => {
       const inst = installedAs(tag); const dl = S.downloads.find((x) => x.name === tag && isActive(x));
       const tight = sizeB && disk != null && sizeB > disk - 2e9;
       let act;
@@ -887,11 +889,11 @@ function renderDiscDetail(force) {
       else if (dl) act = '<span class="muted" style="font-size:12px;"><span class="spinner" style="width:10px;height:10px;"></span> <span data-dl-row="' + esc(tag) + '">' + (dl.state === "queued" ? "queued" : dlPct(dl).toFixed(0) + "%") + "</span></span>";
       else if (blocked) act = '<span class="faint" style="font-size:12px;">' + esc(blocked) + "</span>";
       else act = '<button class="btn xs ' + (tight ? "danger" : "primary") + '" data-act="download" data-name="' + esc(tag) + '" data-size="' + (sizeB || "") + '"' + (tight ? ' title="Not enough free disk space"' : "") + ">" + ICON_DL + "Download</button>";
-      return '<tr class="' + (inst ? "inst" : "") + '"><td class="mono" style="font-weight:600;">' + esc(tag.split(":").pop()) + (note ? ' <span class="faint" style="font-weight:400;">' + esc(note) + "</span>" : "") + '</td><td class="num">' + esc(sizeTxt) + "</td><td>" + (blocked ? '<span class="faint">—</span>' : fitCell(sizeB)) + "</td>" + cols + '<td style="text-align:right;white-space:nowrap;">' + act + "</td></tr>";
+      return '<tr class="' + (inst ? "inst" : "") + '"><td class="mono" style="font-weight:600;">' + esc(label || tag.split(":").pop()) + (note ? ' <span class="faint" style="font-weight:400;">' + esc(note) + "</span>" : "") + '</td><td class="num">' + esc(sizeTxt) + "</td><td>" + (blocked ? '<span class="faint">—</span>' : fitCell(sizeB)) + "</td>" + cols + '<td style="text-align:right;white-space:nowrap;">' + act + "</td></tr>";
     };
     if (hf) {
       h += '<div class="card"><table class="vt"><thead><tr><th>Quantization</th><th class="num">Size</th><th>On this server</th><th>Pull name</th><th></th></tr></thead><tbody>' +
-        tags.map((t) => row(t.tag, t.size_bytes, fmtBytes(t.size_bytes), '<td class="mono faint" style="font-size:11.5px;word-break:break-all;">' + esc(t.tag) + ' <button class="btn ghost xs" data-copy="' + esc(t.tag) + '">Copy</button></td>', t.quant === "Q4_K_M" ? "balanced" : "", t.split ? "split file, Ollama cannot pull it" : "")).join("") +
+        tags.map((t) => row(t.tag, t.size_bytes, fmtBytes(t.size_bytes), '<td class="mono faint" style="font-size:11.5px;word-break:break-all;">' + esc(t.tag) + ' <button class="btn ghost xs" data-copy="' + esc(t.tag) + '">Copy</button></td>', t.quant === "Q4_K_M" ? "balanced" : "", t.split ? "split file, Ollama cannot pull it" : t.nopull ? "no quantization in the file name, Ollama cannot pick it" : "", t.quant)).join("") +
         '</tbody></table></div><div class="faint" style="font-size:12px;">Q4_K_M is a good balance of size and quality. Q8_0 is closer to the original but twice the size. Below Q4, quality drops noticeably.</div>';
     } else {
       const local = tags.filter((t) => !t.cloud); const cloud = tags.length - local.length;
@@ -953,7 +955,7 @@ function renderDock() {
       const nums = st === "running" && d.total ? fmtBytes(d.completed) + " / " + fmtBytes(d.total) + (d.speed > 0 && d.completed < d.total ? " · " + fmtBytes(d.speed) + "/s" : "") : "";
       return '<div class="dock-item"><div class="row" style="flex-wrap:nowrap;"><span class="dn" title="' + n + '">' + n + "</span>" + right + "</div>" +
         (st === "running" || st === "done" ? '<div class="bar-wrap"><div class="bar ' + (st === "done" ? "" : "accent") + '" style="width:' + dlPct(d).toFixed(1) + '%"></div></div>' : "") +
-        '<div class="row muted" style="justify-content:space-between;flex-wrap:nowrap;"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' + (st === "failed" ? "color:var(--bad);" : "") + '" title="' + esc(msg) + '">' + esc(msg) + '</span><span class="mono" style="font-size:11px;white-space:nowrap;">' + esc(nums) + "</span></div></div>";
+        '<div class="row muted" style="justify-content:space-between;flex-wrap:nowrap;"><span class="dmsg' + (st === "failed" ? " err" : "") + '" title="' + esc(msg) + '">' + esc(msg) + '</span><span class="mono" style="font-size:11px;white-space:nowrap;">' + esc(nums) + "</span></div></div>";
     }).join("");
 }
 $("dock").addEventListener("click", async (e) => {

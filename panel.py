@@ -618,13 +618,17 @@ def hf_files(repo):
             base = base[:split.start()]
         m = QUANT_RE.search(base)
         quant = m.group(1).upper() if m else base
-        q = quants.setdefault(quant, {"quant": quant, "size_bytes": 0, "files": 0, "split": False})
+        q = quants.setdefault(quant, {"quant": quant, "size_bytes": 0, "files": 0, "split": False, "named": bool(m)})
         q["size_bytes"] += s.get("size") or 0
         q["files"] += 1
         q["split"] = q["split"] or bool(split)
+    # The HF registry accepts only a quantization name as the tag; a file without one is reachable only as
+    # "latest", and only when it is the repo's single such file.
+    unnamed = [q for q in quants.values() if not q["named"]]
     out = []
     for q in quants.values():
-        q["tag"] = "hf.co/{}:{}".format(repo, q["quant"])
+        q["tag"] = "hf.co/{}:{}".format(repo, q["quant"] if q["named"] else "latest")
+        q["nopull"] = not q["named"] and len(unnamed) > 1
         out.append(q)
     out.sort(key=lambda x: x["size_bytes"])
     return {"tags": out, "vision": has_mmproj, "downloads": d.get("downloads"),
