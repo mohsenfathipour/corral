@@ -891,12 +891,14 @@ function renderDiscDetail(force) {
     const row = (tag, sizeB, sizeTxt, cols, note, blocked, label) => {
       const inst = installedAs(tag); const dl = S.downloads.find((x) => x.name === tag && isActive(x));
       const tight = sizeB && disk != null && sizeB > disk - 2e9;
+      const fit = blocked ? null : fitOf(sizeB, ctx, B);
+      if (!blocked && fit && fit.cls === "bad") blocked = { reason: "Too large for this server", fit: true };
       let act;
       if (inst) act = '<span class="badge ok">✓ installed</span> <button class="btn xs" data-goto="' + esc(inst.name) + '">Open</button> <button class="btn xs danger icon" data-act="delete" data-name="' + esc(inst.name) + '" title="Delete">' + ICON_TRASH + "</button>";
       else if (dl) act = '<span class="muted" style="font-size:12px;"><span class="spinner" style="width:10px;height:10px;"></span> <span data-dl-row="' + esc(tag) + '">' + (dl.state === "queued" ? "queued" : dlPct(dl).toFixed(0) + "%") + "</span></span>";
-      else if (blocked) act = '<span class="faint" style="font-size:12px;">' + esc(blocked) + "</span>";
+      else if (blocked) act = '<span class="faint" style="font-size:12px;"' + (blocked.fit ? ' title="Needs about ' + fmtBytes(fit.need) + " at " + fmtCtx(ctx) + ' context, more than the GPU and free RAM together. A shorter context may help."' : "") + ">" + esc(blocked.reason || blocked) + "</span>";
       else act = '<button class="btn xs ' + (tight ? "danger" : "primary") + '" data-act="download" data-name="' + esc(tag) + '" data-size="' + (sizeB || "") + '"' + (tight ? ' title="Not enough free disk space"' : "") + ">" + ICON_DL + "Download</button>";
-      return '<tr class="' + (inst ? "inst" : "") + '"><td class="mono" style="font-weight:600;">' + esc(label || tag.split(":").pop()) + (note ? ' <span class="faint" style="font-weight:400;">' + esc(note) + "</span>" : "") + '</td><td class="num">' + esc(sizeTxt) + "</td><td>" + (blocked ? '<span class="faint">—</span>' : fitCell(sizeB)) + "</td>" + cols + '<td style="text-align:right;white-space:nowrap;">' + act + "</td></tr>";
+      return '<tr class="' + (inst ? "inst" : "") + '"><td class="mono" style="font-weight:600;">' + esc(label || tag.split(":").pop()) + (note ? ' <span class="faint" style="font-weight:400;">' + esc(note) + "</span>" : "") + '</td><td class="num">' + esc(sizeTxt) + "</td><td>" + (blocked && !blocked.fit ? '<span class="faint">—</span>' : fitCell(sizeB)) + "</td>" + cols + '<td style="text-align:right;white-space:nowrap;">' + act + "</td></tr>";
     };
     if (hf) {
       h += '<div class="card"><table class="vt"><thead><tr><th>Quantization</th><th class="num">Size</th><th>On this server</th><th>Pull name</th><th></th></tr></thead><tbody>' +
@@ -904,11 +906,10 @@ function renderDiscDetail(force) {
         '</tbody></table></div><div class="faint" style="font-size:12px;">Q4_K_M is a good balance of size and quality. Q8_0 is closer to the original but twice the size. Below Q4, quality drops noticeably.</div>';
     } else {
       const local = tags.filter((t) => !t.cloud); const cloud = tags.length - local.length;
-      if (!local.length && cloud) h += '<div class="card card-pad"><b>' + esc(D.open.name) + ' runs only on Ollama\'s cloud.</b> <span class="muted">There is no version to download to this GPU. Turn on "Runs on this GPU" in the filters to hide models like this.</span></div>';
-      else h += '<div class="card"><table class="vt"><thead><tr><th>Tag</th><th class="num">Size</th><th>On this server</th><th>Context</th><th>Input</th><th>Updated</th><th></th></tr></thead><tbody>' +
-        local.map((t) => row(t.tag, sizeMax(t.size), t.size, "<td>" + esc(t.context) + "</td><td>" + esc(t.input) + '</td><td class="faint">' + esc(t.updated) + "</td>", "", t.size === "-" || !parseSize(t.size) ? "cloud only" : "")).join("") +
+      if (!local.length && cloud) h += '<div class="card card-pad"><b>' + esc(D.open.name) + ' runs only on Ollama\'s cloud.</b> <span class="muted">Its versions are listed below, but none can be downloaded to this GPU. Turn on "Runs on this GPU" in the filters to hide models like this.</span></div>';
+      if (tags.length) h += '<div class="card"><table class="vt"><thead><tr><th>Tag</th><th class="num">Size</th><th>On this server</th><th>Context</th><th>Input</th><th>Updated</th><th></th></tr></thead><tbody>' +
+        local.concat(tags.filter((t) => t.cloud)).map((t) => row(t.tag, sizeMax(t.size), t.cloud || !parseSize(t.size) ? "—" : t.size, "<td>" + esc(t.context) + "</td><td>" + esc(t.input) + '</td><td class="faint">' + esc(t.updated) + "</td>", "", t.cloud || t.size === "-" || !parseSize(t.size) ? "Cloud only, runs on ollama.com" : "")).join("") +
         "</tbody></table></div>";
-      if (cloud && local.length) h += '<div class="faint" style="font-size:12px;">' + cloud + " cloud-only tags are hidden; they run on ollama.com, not on this GPU.</div>";
     }
     h += '<div class="faint" style="font-size:12px;">Memory is an estimate: download size plus room for the context. A model that does not fit in VRAM spills to the CPU and runs much slower.</div>';
   }
